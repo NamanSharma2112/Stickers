@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Peelpop film scene</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=JetBrains+Mono:wght@500&family=DM+Sans:wght@500&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#2f55ff}
+body{overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#2f55ff;font-family:Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;color:#fff}
+#dots{position:absolute;inset:-30px;background-image:radial-gradient(rgb(255 255 255 / .16) 2px,transparent 2.2px);background-size:34px 34px}
+#glow{position:absolute;border-radius:50%;background:radial-gradient(circle,rgb(255 255 255 / .2),rgb(255 255 255 / 0) 65%);will-change:transform,opacity}
+.pp{position:absolute}
+#copy{position:absolute}
+#copy>div{position:absolute;left:0;top:0;width:100%}
+.ln{overflow:hidden;line-height:1.06;padding-bottom:.14em;margin-bottom:-.14em}
+.ln>span{display:block;white-space:nowrap;text-shadow:0 .045em 0 rgb(22 19 31 / .3);will-change:transform}
+.sub{font:500 var(--sub)/1.3 "DM Sans",system-ui,sans-serif;color:rgb(255 255 255 / .9);margin-top:.5em;white-space:nowrap}
+.pill{display:inline-block;margin-top:.9em;background:#ffd23f;color:#16131f;font:500 var(--pill)/1 "JetBrains Mono",ui-monospace,monospace;padding:.7em 1.1em;border-radius:999px;border:3px solid #16131f;box-shadow:0 .2em 0 #16131f;white-space:nowrap;transform-origin:left center}
+#cursor{position:absolute;left:0;top:0;width:64px;height:64px;z-index:50;pointer-events:none;overflow:visible;filter:drop-shadow(0 4px 3px rgb(22 19 31 / .35))}
+.ring{position:absolute;border-radius:50%;border:5px solid #fff;z-index:40;pointer-events:none}
+.part{position:absolute;z-index:30;pointer-events:none}
+.part svg{width:100%;height:100%;overflow:visible}
+body.wide{--sub:46px;--pill:34px}
+body.square{--sub:42px;--pill:30px}
+</style>
+</head>
+<body>
+<div id="stage"><div id="dots"></div><div id="glow"></div>
+  <div id="copy">
+    <div class="main">
+      <div class="ln"><span id="h1">Stickers that</span></div>
+      <div class="ln"><span id="h2">feel alive</span></div>
+      <div class="sub" id="sub">Interactive SVG stickers for the web.</div>
+    </div>
+    <div class="end">
+      <div class="ln"><span id="e1">peelpop</span></div>
+      <div class="sub" id="e2">Open source. Zero dependencies.</div>
+      <div class="pill" id="e3">github.com/NamanSharma2112/Stickers</div>
+    </div>
+  </div>
+  <svg id="cursor" viewBox="0 0 64 64"><path d="M6 3 6 47 17 37 25 55 34 51 26 34 41 34Z" fill="#fff" stroke="#16131f" stroke-width="4" stroke-linejoin="round"/></svg>
+</div>
+
+<script type="module">
+import { buildSticker, backingMarkup, shadowMarkup, VIEWBOX } from '../src/render.js';
+import { stickerCss } from '../src/styles.js';
+
+const layout = new URLSearchParams(location.search).get('layout') === 'square' ? 'square' : 'wide';
+const W = layout === 'square' ? 1080 : 1920;
+const H = 1080;
+const DUR = 8;
+document.body.classList.add(layout);
+const stage = document.getElementById('stage');
+stage.style.width = `${W}px`;
+stage.style.height = `${H}px`;
+const style = document.createElement('style');
+style.textContent = stickerCss;
+document.head.appendChild(style);
+
+/* ---------- layout ---------- */
+const L = layout === 'wide'
+  ? {
+      copy: { left: 140, top: 330, width: 1050, h: 128, end: 196 },
+      stickers: {
+        hero: [1290, 570, 450],
+        badge: [1690, 270, 270],
+        pixel: [1700, 815, 250],
+        gem: [1010, 880, 220],
+        pink: [1420, 930, 190],
+      },
+      toss: [1650, 520],
+      glow: [1290, 570, 1000],
+    }
+  : {
+      copy: { left: 70, top: 80, width: 940, h: 122, end: 200 },
+      stickers: {
+        hero: [500, 710, 420],
+        badge: [860, 500, 220],
+        pixel: [190, 520, 200],
+        gem: [870, 935, 190],
+        pink: [210, 930, 190],
+      },
+      toss: [880, 700],
+      glow: [500, 710, 900],
+    };
+const copy = document.getElementById('copy');
+Object.assign(copy.style, { left: `${L.copy.left}px`, top: `${L.copy.top}px`, width: `${L.copy.width}px` });
+for (const id of ['h1', 'h2']) document.getElementById(id).style.fontSize = `${L.copy.h}px`;
+document.getElementById('e1').style.fontSize = `${L.copy.end}px`;
+const glow = document.getElementById('glow');
+{
+  const [gx, gy, gs] = L.glow;
+  Object.assign(glow.style, { left: `${gx - gs / 2}px`, top: `${gy - gs / 2}px`, width: `${gs}px`, height: `${gs}px` });
+}
+
+/* ---------- maths ---------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
+const outCubic = (u) => 1 - (1 - clamp(u)) ** 3;
+const outQuart = (u) => 1 - (1 - clamp(u)) ** 4;
+const overshoot = (u) => { u = clamp(u); return 1 + 2.32 * (u - 1) ** 3 + 1.32 * (u - 1) ** 2; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const spring = (t, t0, amp, w, d) => (t < t0 ? 0 : amp * Math.exp(-d * (t - t0)) * Math.cos(w * (t - t0)));
+const rng = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+  return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+};
+
+/* ---------- stickers ---------- */
+const [VX, VY, VW] = VIEWBOX;
+let uid = 0;
+const SPEC = [
+  { id: 'hero', key: 'blob/41', tIn: 0.2, rot: -4, dir: -1, ph: 0.3 },
+  { id: 'badge', key: 'badge/9', tIn: 1.3, rot: 8, dir: 1, ph: 1.1 },
+  { id: 'pixel', key: 'pixel/12', tIn: 1.45, rot: -4, dir: -1, ph: 2.0 },
+  { id: 'gem', key: 'doodle/5', tIn: 1.6, rot: 10, dir: 1, ph: 2.7 },
+  { id: 'pink', key: 'blob/7', tIn: 1.75, rot: 4, dir: -1, ph: 3.4 },
+];
+const SW = {};
+for (const sp of SPEC) {
+  const [x, y, size] = L.stickers[sp.id];
+  const b = buildSticker({ sticker: sp.key });
+  const id = `s${uid++}`;
+  let defs = '';
+  let layers = '';
+  if (b.foil) {
+    defs = `<defs><mask id="${id}m" maskUnits="userSpaceOnUse" x="-8" y="-8" width="116" height="116"><g fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round">${b.silhouette}</g></mask><linearGradient id="${id}f" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="70" y2="40" spreadMethod="repeat"><stop offset="0" stop-color="#ff7ad9"/><stop offset=".2" stop-color="#ffe27a"/><stop offset=".4" stop-color="#7affc6"/><stop offset=".6" stop-color="#7ad0ff"/><stop offset=".8" stop-color="#c37aff"/><stop offset="1" stop-color="#ff7ad9"/></linearGradient></defs>`;
+    layers = `<g mask="url(#${id}m)" opacity=".2"><rect x="-8" y="-8" width="116" height="116" fill="url(#${id}f)"/></g>`;
+  }
+  const el = document.createElement('div');
+  el.className = 'pp';
+  Object.assign(el.style, { position: 'absolute', width: `${size}px`, height: `${size}px`, left: `${x - size / 2}px`, top: `${y - size / 2}px`, opacity: 0 });
+  el.style.setProperty('--pp-size', `${size}px`);
+  el.style.setProperty('--pp-shadow', '#10122e');
+  const vb = VIEWBOX.join(' ');
+  el.innerHTML = `<span class="pp-shadow"><svg viewBox="${vb}">${shadowMarkup(b.silhouette)}</svg></span><span class="pp-body"><svg viewBox="${vb}">${defs}${backingMarkup(b.silhouette)}${b.art}${layers}</svg></span>`;
+  stage.appendChild(el);
+  const S = {
+    ...sp, el, b, x, y, size,
+    body: el.querySelector('.pp-body'),
+    shadow: el.querySelector('.pp-shadow'),
+    foil: el.querySelector(`#${id}f`),
+    eyes: [...el.querySelectorAll('.pp-eye')],
+    pupils: [...el.querySelectorAll('.pp-pupil')].map((p) => ({ el: p, m: Number(p.dataset.m) || 1, snap: p.dataset.snap === '1' })),
+    boil: [...el.querySelectorAll('.pp-boil>g')],
+    px: [...el.querySelectorAll('.pp-px')],
+    blinks: [], // filled below
+  };
+  S.hasEyes = S.pupils.length > 0 && !!b.face;
+  const r = rng(sp.tIn * 1000 + 7);
+  for (let i = 0; i < 4; i++) S.blinks.push(2.2 + i * 1.7 + r() * 1.2);
+  S.pxCells = S.px.map((g, i) => {
+    const rect = g.firstElementChild;
+    const cx = Number(rect.getAttribute('x')) + 4.4 - 50;
+    const cy = Number(rect.getAttribute('y')) + 4.4 - 50;
+    const rr = rng(i * 91 + 5);
+    return { g, dx: cx * 0.6 + (rr() - 0.5) * 12, dy: cy * 0.6 + (rr() - 0.5) * 12 - 7, rot: (rr() - 0.5) * 100 };
+  });
+  SW[sp.id] = S;
+}
+
+/* ---------- cursor path ---------- */
+const hero = SW.hero;
+const badge = SW.badge;
+const pixel = SW.pixel;
+const [TX, TY] = L.toss;
+const GRAB = [10, 10]; // cursor hotspot offset from badge centre while held
+const T = { click: 3.2, grab: 3.98, release: 4.62, land: 5.4, pixel: 5.6 };
+const wps = [
+  [1.9, W + 80, H - 140],
+  [3.1, hero.x + hero.size * 0.12, hero.y + hero.size * 0.05],
+  [3.7, hero.x + hero.size * 0.12, hero.y + hero.size * 0.05],
+  [T.grab, badge.x + GRAB[0], badge.y + GRAB[1]],
+  [4.3, badge.x - 70, badge.y - 70],
+  [T.release, TX + GRAB[0], TY - 70],
+  [5.05, TX + 70, TY + 10],
+  [T.pixel - 0.07, pixel.x + pixel.size * 0.04, pixel.y + pixel.size * 0.02],
+  [T.pixel + 0.45, pixel.x + pixel.size * 0.04, pixel.y + pixel.size * 0.02],
+  [6.3, W + 80, H + 80],
+];
+function cursorAt(t) {
+  if (t <= wps[0][0]) return { x: wps[0][1], y: wps[0][2], vis: 0 };
+  for (let i = 0; i < wps.length - 1; i++) {
+    const [t0, x0, y0] = wps[i];
+    const [t1, x1, y1] = wps[i + 1];
+    if (t <= t1) {
+      const u = smooth((t - t0) / (t1 - t0));
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const bulge = Math.sin(Math.PI * u) * 0.07;
+      return { x: x0 + dx * u - dy * bulge, y: y0 + dy * u + dx * bulge, vis: 1 };
+    }
+  }
+  const last = wps[wps.length - 1];
+  return { x: last[1], y: last[2], vis: 0 };
+}
+const pressedAt = (t) => (t > 3.1 && t < T.click) || (t > T.grab && t < T.release) || (t > T.pixel - 0.09 && t < T.pixel);
+const cursorEl = document.getElementById('cursor');
+
+/* ---------- particles and rings ---------- */
+const HEART = (c) => `<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="${c}" stroke="#1d1a24" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+const SPARK = (c) => `<svg viewBox="0 0 24 24"><path d="M12 1.5Q13.4 10.6 22.5 12Q13.4 13.4 12 22.5Q10.6 13.4 1.5 12Q10.6 10.6 12 1.5Z" fill="${c}" stroke="#1d1a24" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const DOT = (c) => `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="${c}" stroke="#1d1a24" stroke-width="1.8"/></svg>`;
+const parts = [];
+function burst(t0, cx, cy, size, shapes, colors, n, seed) {
+  const r = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div');
+    el.className = 'part';
+    const ps = size * 0.17;
+    el.style.width = el.style.height = `${ps}px`;
+    el.innerHTML = shapes[i % shapes.length](colors[i % colors.length]);
+    el.style.opacity = 0;
+    stage.appendChild(el);
+    parts.push({
+      el, t0, cx, cy, ps, size,
+      ang: (i / n) * Math.PI * 2 + r() * 0.6 - Math.PI / 2,
+      dist: size * (0.55 + r() * 0.4),
+      spin: (r() - 0.5) * 540,
+      sc: 0.8 + r() * 0.6,
+      dur: 0.75 + r() * 0.35,
+    });
+  }
+}
+burst(T.click, hero.x, hero.y - hero.size * 0.04, hero.size, [HEART, DOT, HEART], [...hero.b.colors, '#ffffff'], 10, 11);
+burst(T.land, TX, TY, badge.size, [SPARK], [...badge.b.colors, '#ffffff'], 8, 21);
+burst(T.pixel, pixel.x, pixel.y - 10, pixel.size, [DOT, SPARK], [...pixel.b.colors, '#ffffff'], 8, 31);
+const rings = [];
+for (const t0 of [T.click, T.pixel]) {
+  const el = document.createElement('div');
+  el.className = 'ring';
+  el.style.opacity = 0;
+  stage.appendChild(el);
+  rings.push({ el, t0 });
+}
+
+/* ---------- frame ---------- */
+function stickerFrame(S, t) {
+  let u = (t - S.tIn) / 0.3;
+  if (u <= 0) {
+    S.el.style.opacity = 0;
+    return;
+  }
+  let s = 1, sx = 1, sy = 1, lift = 0, rot = S.rot, dx = 0, dy = 0;
+  if (u < 1) {
+    const e = outCubic(u);
+    s = 1.35 - 0.35 * e;
+    lift = 2.2 * (1 - e) ** 2;
+    rot = S.rot - 14 * S.dir * (1 - e);
+  } else {
+    const k = spring(t, S.tIn + 0.3, 0.14, 38, 9);
+    sx += k;
+    sy -= k;
+  }
+  // idle life
+  const idleW = smooth((t - S.tIn - 0.4) / 0.4);
+  const ph = S.ph;
+  sy *= 1 + 0.016 * Math.sin((2 * Math.PI * t) / 3.4 + ph) * idleW;
+  sx *= 1 - 0.01 * Math.sin((2 * Math.PI * t) / 3.4 + ph) * idleW;
+  rot += 1.6 * Math.sin((2 * Math.PI * t) / 5 + ph) * idleW;
+  if (S.id === 'pixel') dy -= (Math.floor(t * 2 + ph) % 2) * 3 * idleW;
+
+  // final flourish: a staggered hop
+  const order = SPEC.findIndex((x) => x.id === S.id);
+  const hu = (t - (7.0 + order * 0.1)) / 0.4;
+  if (hu > 0 && hu < 1) dy -= Math.sin(Math.PI * hu) * S.size * 0.12;
+
+  if (S.id === 'hero') {
+    const p = smooth((t - 3.08) / 0.12) * (t < T.click ? 1 : 0);
+    s *= 1 - 0.04 * p;
+    sx *= 1 + 0.07 * p;
+    sy *= 1 - 0.08 * p;
+    if (t >= T.click) {
+      const k = spring(t, T.click, 0.2, 24, 7);
+      sx += k;
+      sy -= k;
+      const hu2 = (t - T.click) / 0.5;
+      if (hu2 > 0 && hu2 < 1) dy -= Math.sin(Math.PI * hu2) * S.size * 0.16;
+    }
+    S.el.classList.toggle('is-react', t > T.click && t < T.click + 1.0);
+  }
+
+  if (S.id === 'badge' && t > T.grab - 0.15) {
+    const dragW = smooth((t - T.grab) / 0.12) * (t < T.release ? 1 : 1 - smooth((t - T.release) / 0.7));
+    lift = Math.max(lift, 1.5 * dragW);
+    s *= 1 + 0.12 * dragW * (t < T.release ? 1 : 1);
+    if (t >= T.grab && t < T.release) {
+      const c = cursorAt(t);
+      dx = c.x - GRAB[0] - S.x;
+      dy += c.y - GRAB[1] - S.y;
+      rot = S.rot - 12 * smooth((t - T.grab) / 0.3) + 28 * smooth((t - 4.3) / 0.32);
+    } else if (t >= T.release) {
+      const c0 = cursorAt(T.release);
+      const sx0 = c0.x - GRAB[0];
+      const sy0 = c0.y - GRAB[1];
+      const g = outCubic((t - T.release) / 0.78);
+      dx = lerp(sx0, TX, g) - S.x;
+      dy += lerp(sy0, TY, g) - S.y;
+      rot = lerp(S.rot + 16, S.rot + 22, g);
+      const k = spring(t, T.land, 0.16, 34, 9);
+      sx += k;
+      sy -= k;
+    }
+    if (S.foil) S.foil.setAttribute('gradientTransform', `translate(${(t * 34 + dx * 0.05).toFixed(1)} 0)`);
+  } else if (S.foil) S.foil.setAttribute('gradientTransform', `translate(${(t * 34).toFixed(1)} 0)`);
+
+  if (S.id === 'pixel') {
+    const p = smooth((t - (T.pixel - 0.09)) / 0.09) * (t < T.pixel ? 1 : 0);
+    s *= 1 - 0.04 * p;
+    sx *= 1 + 0.06 * p;
+    sy *= 1 - 0.07 * p;
+    if (t >= T.pixel) {
+      const hu3 = (t - T.pixel) / 0.4;
+      if (hu3 > 0 && hu3 < 1) dy -= Math.sin(Math.PI * hu3) * S.size * 0.08;
+    }
+    const eu = (t - T.pixel) / 0.76;
+    for (const c of S.pxCells) {
+      if (eu > 0 && eu < 1) {
+        const g = Math.sin(Math.PI * Math.pow(eu, 0.7));
+        c.g.style.transform = `translate(${(c.dx * g).toFixed(2)}px,${(c.dy * g).toFixed(2)}px) rotate(${(c.rot * g).toFixed(1)}deg) scale(${(1 - 0.2 * g).toFixed(3)})`;
+      } else c.g.style.transform = '';
+    }
+  }
+
+  // doodle boil: three frames of jitter at 8 fps
+  if (S.boil.length) {
+    const f = Math.floor(t * 8) % S.boil.length;
+    S.boil.forEach((g, i) => (g.style.opacity = i === f ? 1 : 0));
+  }
+
+  const k = S.size / 116;
+  const up = Math.max(-0.2, lift) * S.size * 0.07;
+  S.el.style.opacity = clamp(u * 8);
+  S.el.style.transform = dx || dy ? `translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px)` : '';
+  S.body.style.transform = `translateY(${(-up).toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${(s * sx).toFixed(4)},${(s * sy).toFixed(4)})`;
+  const spread = 1 + Math.max(0, lift) * 0.07;
+  S.shadow.style.transform = `translateY(${(S.size * 0.035 + up * 0.6).toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${(s * sx * spread).toFixed(4)},${(s * sy * spread * 0.97).toFixed(4)})`;
+  S.shadow.style.opacity = Math.max(0.1, 0.3 - Math.max(0, lift) * 0.05).toFixed(3);
+  void k;
+
+  // eyes
+  if (S.hasEyes) {
+    const wc = smooth((t - 2.0) / 0.4) * (1 - smooth((t - 6.0) / 0.5));
+    const idleX = 0.8 * Math.sin((2 * Math.PI * t) / 3.3 + ph);
+    const idleY = 0.5 * Math.sin((2 * Math.PI * t) / 4.1 + ph * 1.7);
+    let gx = idleX;
+    let gy = idleY;
+    if (wc > 0) {
+      const c = cursorAt(t);
+      const [fx, fy] = S.b.face;
+      const cx = S.x - S.size / 2 + ((fx - VX) / VW) * S.size;
+      const cy = S.y - S.size / 2 + ((fy - VY) / VW) * S.size;
+      const ddx = c.x - cx;
+      const ddy = c.y - cy;
+      const d = Math.hypot(ddx, ddy) || 1;
+      const reach = Math.min(1, d / (S.size * 0.9));
+      gx = lerp(idleX, (ddx / d) * reach, wc);
+      gy = lerp(idleY, (ddy / d) * reach, wc);
+    }
+    for (const p of S.pupils) {
+      let x = gx * p.m;
+      const y = gy * p.m;
+      if (p.snap) {
+        const q = p.m / 2;
+        p.el.style.transform = `translate(${Math.round(x / q) * q}px,${Math.round(y / q) * q}px)`;
+      } else p.el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`;
+    }
+    let blink = 0;
+    for (const tb of S.blinks) {
+      const bu = (t - tb) / 0.18;
+      if (bu > 0 && bu < 1) blink = Math.max(blink, Math.sin(Math.PI * bu));
+    }
+    for (const e of S.eyes) e.style.transform = blink ? `scaleY(${(1 - 0.9 * blink).toFixed(3)})` : '';
+  }
+}
+
+const h1 = document.getElementById('h1');
+const h2 = document.getElementById('h2');
+const sub = document.getElementById('sub');
+const e1 = document.getElementById('e1');
+const e2 = document.getElementById('e2');
+const e3 = document.getElementById('e3');
+const mainBlock = copy.querySelector('.main');
+const endBlock = copy.querySelector('.end');
+const dots = document.getElementById('dots');
+
+function draw(t) {
+  dots.style.transform = `translate(${(-t * 9) % 34}px,${(-t * 5) % 34}px)`;
+  const gu = smooth((t - 0.15) / 0.7);
+  glow.style.opacity = gu;
+  glow.style.transform = `scale(${(0.7 + 0.3 * gu + 0.02 * Math.sin(t * 1.6)).toFixed(4)})`;
+
+  // headline in, then out
+  const out = smooth((t - 6.05) / 0.4);
+  const rise = (start, el) => {
+    const u = (t - start) / 0.55;
+    const y = (1 - overshoot(u)) * 112 - out * 120;
+    el.style.transform = `translateY(${y.toFixed(2)}%)`;
+  };
+  rise(0.55, h1);
+  rise(0.7, h2);
+  const su = smooth((t - 1.1) / 0.45);
+  sub.style.opacity = su * (1 - out);
+  sub.style.transform = `translateY(${((1 - su) * 24 - out * 20).toFixed(1)}px)`;
+  mainBlock.style.visibility = t < 6.5 ? 'visible' : 'hidden';
+
+  // end card
+  endBlock.style.visibility = t >= 6.4 ? 'visible' : 'hidden';
+  e1.style.transform = `translateY(${((1 - overshoot((t - 6.45) / 0.5)) * 112).toFixed(2)}%)`;
+  const eu = smooth((t - 6.75) / 0.4);
+  e2.style.opacity = eu;
+  e2.style.transform = `translateY(${((1 - eu) * 22).toFixed(1)}px)`;
+  const pu = clamp((t - 6.95) / 0.5);
+  const pk = pu > 0 ? 1 - Math.exp(-6 * pu) * Math.cos(14 * pu) : 0;
+  e3.style.opacity = clamp(pu * 6);
+  e3.style.transform = `scale(${Math.max(0, pk).toFixed(4)})`;
+
+  for (const S of Object.values(SW)) stickerFrame(S, t);
+
+  for (const p of parts) {
+    const u = (t - p.t0) / p.dur;
+    if (u <= 0 || u >= 1) {
+      p.el.style.opacity = 0;
+      continue;
+    }
+    const e = outCubic(u);
+    const x = p.cx + Math.cos(p.ang) * p.dist * e;
+    const y = p.cy + Math.sin(p.ang) * p.dist * e + p.size * 0.22 * u * u;
+    const sc = u < 0.1 ? 0.2 + (u / 0.1) * (p.sc - 0.2) : p.sc * (1 - 0.7 * Math.max(0, (u - 0.55) / 0.45));
+    p.el.style.opacity = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4;
+    p.el.style.transform = `translate(${(x - p.ps / 2).toFixed(1)}px,${(y - p.ps / 2).toFixed(1)}px) rotate(${(p.spin * u).toFixed(0)}deg) scale(${sc.toFixed(3)})`;
+    p.el.style.left = '0px';
+    p.el.style.top = '0px';
+  }
+
+  const c = cursorAt(t);
+  const pr = pressedAt(t);
+  cursorEl.style.opacity = c.vis ? 1 : 0;
+  cursorEl.style.transform = `translate(${(c.x - 6).toFixed(1)}px,${(c.y - 3).toFixed(1)}px) scale(${pr ? 0.88 : 1})`;
+  cursorEl.style.transformOrigin = '6px 3px';
+
+  for (const r of rings) {
+    const u = (t - r.t0) / 0.5;
+    if (u <= 0 || u >= 1) {
+      r.el.style.opacity = 0;
+      continue;
+    }
+    const cc = cursorAt(r.t0);
+    const d = 30 + 100 * outCubic(u);
+    Object.assign(r.el.style, { opacity: (0.8 * (1 - u)).toFixed(3), width: `${d}px`, height: `${d}px`, left: `${cc.x - d / 2}px`, top: `${cc.y - d / 2}px` });
+  }
+}
+
+window.draw = draw;
+window.DUR = DUR;
+draw(0);
+await document.fonts.ready;
+await Promise.all(['600 100px Fredoka', '500 30px "DM Sans"', '500 30px "JetBrains Mono"'].map((f) => document.fonts.load(f)));
+draw(0);
+window.ready = true;
+</script>
+</body>
+</html>
