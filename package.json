@@ -1,0 +1,27 @@
+{
+  "name": "peelpop",
+  "version": "0.1.0",
+  "description": "Interactive SVG stickers that blink, watch the cursor, squish, peel off and get tossed around. Zero dependencies.",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./core": { "types": "./src/index.d.ts", "default": "./src/core.js" },
+    "./react": { "types": "./src/react.d.ts", "default": "./src/react.js" },
+    "./auto": "./src/auto.js",
+    "./styles.css": "./src/styles.css"
+  },
+  "files": ["src"],
+  "sideEffects": ["./src/auto.js", "*.css"],
+  "peerDependencies": { "react": ">=17" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "scripts": {
+    "dev": "python3 -m http.server 5173",
+    "test": "node --test",
+    "css": "node -e \"import('./src/styles.js').then(m=>require('fs').writeFileSync('src/styles.css','/* peelpop: import this instead of runtime injection for strict CSP */'+m.stickerCss))\""
+  },
+  "keywords": ["stickers", "svg", "animation", "micro-interactions", "web-components", "react", "avatar"],
+  "license": "MIT"
+}

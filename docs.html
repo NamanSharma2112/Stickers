@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peelpop docs</title>
+<meta name="claude:search" content="Documentation for Peelpop, a JavaScript library of interactive SVG stickers. Covers installation, the peel-sticker web component, the React Sticker component, the createSticker options table, controller methods, DOM events, static server-side SVG rendering, packs, palettes, reduced motion and CSP. Live demo stickers sit beside the code samples, like a typical library API reference.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&family=Fredoka:wght@500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body data-page="docs">
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="./"><span class="logo-mark" data-logo></span>peelpop</a>
+    <nav class="nav" aria-label="Main">
+      <a href="library.html">Library</a>
+      <a href="docs.html" aria-current="page">Docs</a>
+      <a href="https://github.com/NamanSharma2112/Stickers" aria-label="GitHub"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg><span>GitHub</span></a>
+      <button class="icon-btn" id="sound-toggle" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Sound</span></button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="page-head band" aria-labelledby="doc-title" style="padding-block:clamp(32px,5vw,64px)">
+    <div class="wrap">
+      <div><h1 id="doc-title">Docs</h1><p class="lead" style="margin:0">Everything Peelpop can do, from a one-line web component to server-rendered SVG.</p></div>
+      <div class="row"><span data-demo='{"sticker":"doodle/5","size":90,"rotate":-8}'></span><span data-demo='{"sticker":"blob/41","size":90,"rotate":6}'></span></div>
+    </div>
+  </section>
+  <div class="band">
+    <div class="wrap docs">
+      <nav class="toc" aria-label="On this page">
+        <a href="#install">Install</a><a href="#quick">Quick start</a><a href="#options">Options</a><a href="#controller">Controller</a><a href="#events">Events</a><a href="#static">Static SVG</a><a href="#packs">Packs and palettes</a><a href="#a11y">Motion and access</a><a href="#csp">Strict CSP</a>
+      </nav>
+      <div class="doc">
+        <section id="install">
+          <h2>Install</h2>
+          <p>Peelpop ships as plain ES modules with no dependencies. React is an optional peer.</p>
+          <div class="code"><div class="code-head"><span class="file">terminal</span><button class="copy" type="button">Copy</button></div><pre><code>npm install peelpop</code></pre></div>
+          <p>Or load it straight from a CDN with no build step:</p>
+          <div class="code"><div class="code-head"><span class="file">index.html</span><button class="copy" type="button">Copy</button></div><pre><code>&lt;script type="module" src="https://esm.sh/peelpop/auto"&gt;&lt;/script&gt;</code></pre></div>
+        </section>
+
+        <section id="quick">
+          <h2>Quick start</h2>
+          <h3>Web component</h3>
+          <p>Importing <code>peelpop/auto</code> registers <code>&lt;peel-sticker&gt;</code>. Every option is an attribute; changing one updates the sticker in place.</p>
+          <div class="code"><div class="code-head"><span class="file">HTML</span><button class="copy" type="button">Copy</button></div><pre><code>&lt;peel-sticker name="Ada" size="120"&gt;&lt;/peel-sticker&gt;
+&lt;peel-sticker sticker="badge/9" text="SHIP" draggable&gt;&lt;/peel-sticker&gt;
+&lt;peel-sticker name="Linus" pack="pixel" palette="neon" motion="hover"&gt;&lt;/peel-sticker&gt;</code></pre></div>
+          <div class="demo"><peel-sticker name="Ada" size="120"></peel-sticker><peel-sticker sticker="badge/9" text="SHIP" size="120"></peel-sticker><peel-sticker name="Linus" pack="pixel" palette="neon" motion="hover" size="120"></peel-sticker></div>
+          <h3>React</h3>
+          <p><code>Sticker</code> takes every option as a prop and keeps the sticker's springs and position when props change.</p>
+          <div class="code"><div class="code-head"><span class="file">App.jsx</span><button class="copy" type="button">Copy</button></div><pre><code>import { Sticker } from "peelpop/react";
+
+export function Team({ people }) {
+  return people.map((p) =&gt; (
+    &lt;Sticker key={p.id} name={p.email} size={56} onReact={() =&gt; wave(p)} /&gt;
+  ));
+}</code></pre></div>
+          <h3>Vanilla JS</h3>
+          <div class="code"><div class="code-head"><span class="file">main.js</span><button class="copy" type="button">Copy</button></div><pre><code>import { createSticker } from "peelpop";
+
+const sticker = createSticker(document.querySelector("#slot"), {
+  name: "Grace",
+  size: 140,
+  draggable: { bounds: "parent" },
+});
+
+sticker.react();      // play its reaction
+sticker.destroy();    // clean up listeners and timers</code></pre></div>
+        </section>
+
+        <section id="options">
+          <h2>Options</h2>
+          <p>The same names work as props, attributes (kebab-free, so <code>size="80"</code>) and <code>createSticker</code> options.</p>
+          <div class="table"><table class="stack">
+            <thead><tr><th>Option</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>name</code></td><td>string</td><td><code>"peelpop"</code></td><td>Seed. The same string always gives the same sticker.</td></tr>
+              <tr><td><code>pack</code></td><td><code>blob | badge | pixel | doodle | auto</code></td><td><code>auto</code></td><td>Pack to draw from. <code>auto</code> lets the name choose.</td></tr>
+              <tr><td><code>sticker</code></td><td>string</td><td></td><td>Pin one sticker by key, e.g. <code>blob/41</code>. Overrides name and pack.</td></tr>
+              <tr><td><code>size</code></td><td>number</td><td><code>96</code></td><td>Size in pixels.</td></tr>
+              <tr><td><code>palette</code></td><td>name or colour list</td><td><code>candy</code></td><td>A preset name or an array of hex colours (comma-separated as an attribute).</td></tr>
+              <tr><td><code>text</code></td><td>string</td><td></td><td>Badge label, up to 8 characters.</td></tr>
+              <tr><td><code>draggable</code></td><td>boolean or object</td><td><code>false</code></td><td>Peel and toss. Object form: <code>{ bounds, inertia }</code>; bounds is <code>"parent"</code>, <code>"viewport"</code>, a selector, an element or <code>null</code>.</td></tr>
+              <tr><td><code>motion</code></td><td><code>auto | hover | off</code></td><td><code>auto</code></td><td>Idle life: breathing, blinking, boiling lines. <code>hover</code> only animates while hovered.</td></tr>
+              <tr><td><code>interactive</code></td><td>boolean</td><td><code>true</code></td><td>Off makes it a still image with eyes that still follow.</td></tr>
+              <tr><td><code>tilt</code></td><td>number</td><td><code>16</code></td><td>Maximum hover tilt in degrees.</td></tr>
+              <tr><td><code>rotate</code></td><td>number</td><td><code>0</code></td><td>Resting rotation in degrees.</td></tr>
+              <tr><td><code>glare</code></td><td>boolean</td><td><code>true</code></td><td>Light and foil layers that follow the tilt.</td></tr>
+              <tr><td><code>sound</code></td><td>boolean</td><td><code>false</code></td><td>Tiny synthesized pops, thuds and chimes. No audio files.</td></tr>
+              <tr><td><code>haptics</code></td><td>boolean</td><td><code>false</code></td><td>Short vibrations on devices that support them.</td></tr>
+              <tr><td><code>enter</code></td><td>boolean</td><td><code>true</code></td><td>Slap-on entrance the first time it scrolls into view.</td></tr>
+              <tr><td><code>delay</code></td><td>number</td><td><code>0</code></td><td>Entrance delay in ms, for staggering a group.</td></tr>
+              <tr><td><code>label</code></td><td>string</td><td>name</td><td>Accessible name.</td></tr>
+              <tr><td><code>onReact</code>, <code>onDrop</code></td><td>function</td><td></td><td>Callbacks (JS and React only).</td></tr>
+            </tbody>
+          </table></div>
+          <p style="margin-top:16px">Set defaults for every sticker, including ones already on the page, with <code>configure({ sound: true })</code>.</p>
+        </section>
+
+        <section id="controller">
+          <h2>Controller</h2>
+          <p><code>createSticker</code> returns a controller. On the web component it is <code>element.controller</code>.</p>
+          <div class="table"><table class="stack">
+            <thead><tr><th>Member</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>react()</code></td><td>Plays the pack's reaction: hop, spin, pixel burst or redraw.</td></tr>
+              <tr><td><code>update(options, replace?)</code></td><td>Changes options in place; keeps position and motion.</td></tr>
+              <tr><td><code>moveTo(x, y)</code></td><td>Glides to an offset in pixels from its home spot.</td></tr>
+              <tr><td><code>reset()</code></td><td>Glides home.</td></tr>
+              <tr><td><code>destroy()</code></td><td>Removes the sticker, its listeners and timers.</td></tr>
+              <tr><td><code>sticker</code>, <code>pack</code>, <code>position</code>, <code>el</code></td><td>Current key, pack, offset and root element.</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+
+        <section id="events">
+          <h2>Events</h2>
+          <p>Stickers dispatch bubbling DOM events, so one listener on a container hears them all: <code>peelpop:react</code>, <code>peelpop:dragstart</code> and <code>peelpop:drop</code>. <code>event.detail</code> holds the sticker key and pack, plus <code>x</code> and <code>y</code> on drop.</p>
+          <div class="demo" id="event-demo" style="position:relative;min-height:170px"><span data-demo='{"sticker":"blob/18","size":110,"draggable":{"bounds":"#event-demo"}}'></span><span data-demo='{"sticker":"badge/2","size":100,"draggable":{"bounds":"#event-demo"}}'></span><pre style="flex:1;min-width:220px;font:13px/1.6 var(--mono);color:var(--soft)" id="event-log" aria-live="polite">Click or drag a sticker…</pre></div>
+          <div class="code"><div class="code-head"><span class="file">main.js</span><button class="copy" type="button">Copy</button></div><pre><code>board.addEventListener("peelpop:drop", (e) =&gt; {
+  save(e.detail.sticker, e.detail.x, e.detail.y);
+});</code></pre></div>
+        </section>
+
+        <section id="static">
+          <h2>Static SVG</h2>
+          <p><code>peelpop/core</code> has no DOM code. Use it on the server, in workers, for emails or Open Graph images. The output is a complete SVG with its die-cut border.</p>
+          <div class="code"><div class="code-head"><span class="file">server.js</span><button class="copy" type="button">Copy</button></div><pre><code>import { renderStickerSvg, renderStickerDataUri } from "peelpop/core";
+
+const svg = renderStickerSvg({ name: "Linus", size: 128 });
+const src = renderStickerDataUri({ sticker: "pixel/12" });</code></pre></div>
+          <p>In React Server Components, <code>StaticSticker</code> from <code>peelpop/react</code> renders the same markup with zero client JavaScript.</p>
+        </section>
+
+        <section id="packs">
+          <h2>Packs and palettes</h2>
+          <p><strong>Blobs</strong> have eyes, mouths and add-ons like ears, antennae and sprouts. <strong>Badges</strong> are holographic bursts, scallops, stars and pills with a word. <strong>Pixels</strong> are mirrored 9×9 critters. <strong>Doodles</strong> are marker hearts, stars, bolts, clouds, flowers, suns, ghosts and gems. Each pack makes a different sticker for every number, so <code>listStickers("blob", 24)</code> gives you a gallery.</p>
+          <div class="pal" id="doc-palettes"></div>
+        </section>
+
+        <section id="a11y">
+          <h2>Motion and accessibility</h2>
+          <ul>
+            <li>Interactive stickers are buttons: focusable, labelled, and Enter or Space plays the reaction. Draggable ones move with the arrow keys (Shift for bigger steps).</li>
+            <li>With <code>prefers-reduced-motion</code>, idle animation, entrances, spins and particles stop and springs snap straight to place.</li>
+            <li>Idle animation and blinking pause while a sticker is off-screen. All stickers share one animation loop and one pointer listener, and the loop sleeps when nothing moves.</li>
+            <li>Layers move with transforms only; the shadow is drawn with stacked strokes rather than a blur filter, so it stays smooth on phones.</li>
+          </ul>
+        </section>
+
+        <section id="csp">
+          <h2>Strict CSP</h2>
+          <p>Styles are injected once at runtime. Pass a <code>nonce</code>, or turn injection off and import the stylesheet yourself.</p>
+          <div class="code"><div class="code-head"><span class="file">main.js</span><button class="copy" type="button">Copy</button></div><pre><code>import "peelpop/styles.css";
+import { configure } from "peelpop";
+
+configure({ injectStyles: false });</code></pre></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="foot band">
+  <div class="wrap">
+    <div>
+      <div class="foot-wall" id="foot-wall"></div>
+      <p style="margin:0">Peelpop is MIT licensed. Every sticker is generated in your browser from a seed.</p>
+    </div>
+    <div class="foot-links"><a href="library.html">Library</a><a href="docs.html">Docs</a><a href="https://github.com/NamanSharma2112/Stickers">GitHub</a></div>
+  </div>
+</footer>
+
+<script type="module" src="site/site.js"></script>
+</body>
+</html>
