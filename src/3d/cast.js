@@ -30,7 +30,7 @@ const minus = (a, b) => (x, y) => Math.max(a(x, y), -b(x, y));
 const mascots = {
   pop: {
     name: 'Pop', kind: 'gumdrop', bio: 'Runs the place. Greets everyone, twice.', move: 'spin',
-    traits: { energy: 0.9, shy: 0.1, bounce: 1 }, lid: '#ff6a3d', blush: '#ff2f3f',
+    cell: 0.026, traits: { energy: 0.9, shy: 0.1, bounce: 1 }, lid: '#ff6a3d', blush: '#ff2f3f',
     shapes: [
       S(ball([0, 0.74, 0], [0.66, 0.66, 0.6]), '#ff6a3d'),
       S(ball([0, 0.42, 0.02], [0.68, 0.36, 0.6]), '#ff6a3d', { k: 0.3 }),

@@ -224,6 +224,8 @@ function initLibrary() {
   make();
   show(palItem('pop'), first);
 
+  // Sandboxed previews block downloads, so don't offer one there
+  $('#i-save').hidden = window.origin === 'null' || /claude/.test(location.hostname);
   $('#i-save').addEventListener('click', () => {
     const base = shown.name.toLowerCase().replace(/\W+/g, '-');
     if (shown.pal) current.snapshot(1024)?.toBlob((b) => save(b, `${base}.png`));

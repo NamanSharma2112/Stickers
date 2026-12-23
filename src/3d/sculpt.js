@@ -38,8 +38,22 @@ export function ball(c, r, rot) {
   };
 }
 
-/** Tapered limb through a list of points: [[x,y,z,radius], …]. */
-export function limb(...pts) {
+/** Tapered limb through a list of points: [[x,y,z,radius], …]. Three or more points make a curve. */
+export function limb(...joints) {
+  let pts = joints;
+  if (joints.length > 2) {
+    pts = [];
+    const at = (i) => joints[max(0, min(joints.length - 1, i))];
+    for (let i = 0; i < joints.length - 1; i++)
+      for (let q = 0; q < 4; q++) {
+        const t = q / 4;
+        pts.push([0, 1, 2, 3].map((k) => {
+          const [a, b, c, d] = [at(i - 1)[k], at(i)[k], at(i + 1)[k], at(i + 2)[k]];
+          return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+        }));
+      }
+    pts.push(at(joints.length - 1));
+  }
   const box = [9, 9, 9, -9, -9, -9];
   for (const [x, y, z, r] of pts) {
     box[0] = min(box[0], x - r); box[1] = min(box[1], y - r); box[2] = min(box[2], z - r);
@@ -251,7 +265,7 @@ export function sculpt(def) {
   const { groups, bones, fields, full } = assemble(def);
   const verts = [];
   const index = [];
-  const cell = def.cell || 0.042;
+  const cell = def.cell || 0.033;
 
   groups.forEach((g, gi) => {
     const f = fields[gi];
