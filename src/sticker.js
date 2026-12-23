@@ -676,7 +676,29 @@ class Sticker {
     let sound = 'pop';
     let kind = ['dot', 'sparkle'];
 
-    if (b.pack === 'blob') {
+    if (b.pack === 'odds') {
+      kind = b.fx || ['sparkle'];
+      sound = 'coo';
+      if (b.move === 'fly') {
+        sp.tx.v += 900;
+        sp.ty.v -= 620;
+        sp.rot.v -= 160;
+        sp.lift.v += 18;
+      } else if (b.move === 'inch') {
+        sp.sx.x = 1.24;
+        sp.sy.x = 0.9;
+        sp.tx.v += 260;
+      } else {
+        sp.sx.x = b.move === 'thud' ? 0.9 : 1.14;
+        sp.sy.x = b.move === 'thud' ? 1.14 : 0.86;
+        sp.lift.v += 14;
+      }
+      root.classList.remove('is-act');
+      void root.getBoundingClientRect();
+      root.classList.add('is-act');
+      clearTimeout(this.actT);
+      this.actT = this.later(() => root.classList.remove('is-act'), 1100);
+    } else if (b.pack === 'blob') {
       sp.sx.x = 1.2;
       sp.sy.x = 0.8;
       sp.lift.v += 16;
@@ -703,7 +725,7 @@ class Sticker {
       clearTimeout(this.drawT);
       this.drawT = this.later(() => root.classList.remove('is-redraw'), 900);
     }
-    if (!calm) burst(root, { kind, colors, count: 9, size: o.size });
+    if (!calm) burst(root, { kind, colors, count: b.pack === 'odds' ? 7 : 9, size: o.size, clean: b.pack === 'odds' });
     if (o.sound) playSound(sound, this.pitch());
     if (o.haptics) haptic(10);
     this.emit('react');

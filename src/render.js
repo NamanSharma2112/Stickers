@@ -5,9 +5,12 @@ import { blob } from './packs/blob.js';
 import { badge } from './packs/badge.js';
 import { pixel } from './packs/pixel.js';
 import { doodle } from './packs/doodle.js';
+import { odds } from './packs/odds.js';
 
-export const PACKS = { blob, badge, pixel, doodle };
+export const PACKS = { odds, blob, badge, pixel, doodle };
 export const PACK_IDS = Object.keys(PACKS);
+/** `auto` draws from these, so a name keeps its sticker when curated packs are added. */
+const GENERATED = ['blob', 'badge', 'pixel', 'doodle'];
 
 /** The art lives in a 100×100 box; the margin leaves room for the die-cut border. */
 export const VIEWBOX = [-8, -8, 116, 116];
@@ -21,12 +24,15 @@ const CUT = 9;
 export function resolveSticker(opts = {}) {
   if (opts.sticker) {
     const [p, id] = String(opts.sticker).split('/');
+    const named = PACKS[p]?.names?.indexOf(id) ?? -1;
+    if (named >= 0) return { pack: p, id: named + 1 };
     const num = Number.parseInt(id, 10);
-    if (PACKS[p] && Number.isFinite(num)) return { pack: p, id: Math.abs(num) };
+    if (PACKS[p] && Number.isFinite(num)) return { pack: p, id: PACKS[p].names ? Math.max(1, Math.abs(num)) : Math.abs(num) };
   }
   const seed = hashString(opts.name ?? 'peelpop');
-  const pack = PACKS[opts.pack] ? opts.pack : PACK_IDS[seed % PACK_IDS.length];
-  return { pack, id: hashString(`${pack}|${opts.name ?? 'peelpop'}`) % 1000000 };
+  const pack = PACKS[opts.pack] ? opts.pack : GENERATED[seed % GENERATED.length];
+  const h = hashString(`${pack}|${opts.name ?? 'peelpop'}`);
+  return { pack, id: PACKS[pack].names ? (h % PACKS[pack].names.length) + 1 : h % 1000000 };
 }
 
 /** Build the raw pieces of a sticker. Pure: no DOM needed. */
@@ -34,8 +40,9 @@ export function buildSticker(opts = {}) {
   const { pack, id } = resolveSticker(opts);
   const colors = resolvePalette(opts.palette);
   const rnd = createRandom(hashString(`${pack}:${id}:${colors.join('')}`));
-  const parts = PACKS[pack].render(rnd, { colors, ink: opts.ink || INK, text: opts.text });
-  return { ...parts, pack, id, key: `${pack}/${id}` };
+  const parts = PACKS[pack].render(rnd, { colors, ink: opts.ink || INK, text: opts.text, id });
+  const names = PACKS[pack].names;
+  return { ...parts, pack, id, key: `${pack}/${names ? names[(id - 1) % names.length] : id}` };
 }
 
 /** White die-cut border drawn from the silhouette. */
@@ -64,6 +71,7 @@ export function renderStickerDataUri(opts = {}) {
 
 /** Keys for a pack, handy for galleries: listStickers('blob', 12) → ['blob/1', …]. */
 export function listStickers(pack, count = 24, start = 1) {
-  const p = PACKS[pack] ? pack : PACK_IDS[0];
+  const p = PACKS[pack] ? pack : 'blob';
+  if (PACKS[p].names) return PACKS[p].names.slice(start - 1, start - 1 + count).map((n) => `${p}/${n}`);
   return Array.from({ length: count }, (_, i) => `${p}/${start + i}`);
 }
