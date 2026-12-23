@@ -3,7 +3,8 @@
  * enjoys being stroked, sulks when poked too much, dozes off when ignored and catches yawns.
  */
 import { CAST, MASCOTS } from './cast.js';
-import { sculpt, linear } from './sculpt.js';
+import { linear } from './sculpt.js';
+import { getBody, requestBody } from './studio.js';
 import { initGL, renderAll, ray, OVERSCAN, MAX_BONES, VIEW } from './gl.js';
 import { injectStyles } from '../styles.js';
 import { burst, playSound, haptic } from '../fx.js';
@@ -77,8 +78,6 @@ class Spring {
 /* ---------- shared: one loop, one pointer, one renderer ---------- */
 
 const all = new Set();
-const queue = [];
-const meshes = new Map();
 const ptr = { x: 0, y: 0, t: -1e9, vx: 0, vy: 0, known: false, touch: false };
 const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 let raf = 0;
@@ -131,11 +130,8 @@ function loop(now) {
   const dt = clamp((now - (last || now - 16)) / 1000, 0.001, 0.05);
   last = now;
   frame++;
-  // Sculpt at most one new body per frame so the page never stalls
-  const next = queue.findIndex((p) => p.visible);
-  if (next >= 0) queue.splice(next, 1)[0].hatch();
   const draw = [];
-  let alive = queue.some((p) => p.visible);
+  let alive = false;
   let i = 0;
   for (const p of all) {
     i++;
@@ -197,9 +193,9 @@ class Creature {
     this.dentDir = [0, 0, -1];
     this.timers = new Set();
     this.S = { root: new Float32Array(16), bones: new Float32Array(16 * MAX_BONES), scale: [1, 1, 1], pull: [0, 0, 0], bend: [0, 0, 0, 0], mouth: [0, 0, 0, 0], mouth2: [0, 0, 0], lids: [0, 0, 0, 0], gaze: [0, 0, 0, 0], shadowBox: [0, 0, 0, 0], face: [0, 0] };
+    all.add(this);
     this.cast();
     this.bind();
-    all.add(this);
     io.observe(root);
   }
 
@@ -231,11 +227,10 @@ class Creature {
     S.iris = linear('#17121b');
     S.top = 1.5;
     S.face = [def.faceX || 0, 0];
-    this.mesh = meshes.get(def.id) || null;
+    this.mesh = getBody(def.id);
     this.boneS = {};
-    if (!this.mesh) {
-      if (!queue.includes(this)) queue.push(this);
-    } else this.born();
+    if (this.mesh) this.born();
+    else if (this.visible) this.hatch();
     this.dirty = true;
     kick();
   }
@@ -245,9 +240,15 @@ class Creature {
       this.root.classList.add('pp-no3d');
       return;
     }
-    if (!meshes.has(this.def.id)) meshes.set(this.def.id, sculpt(this.def));
-    this.mesh = meshes.get(this.def.id);
-    this.born();
+    const { id } = this.def;
+    if (this.asked === id) return;
+    this.asked = id;
+    requestBody(id, (body) => {
+      if (!all.has(this) || this.def.id !== id) return;
+      this.mesh = body;
+      this.born();
+      kick();
+    });
   }
 
   born() {
@@ -257,7 +258,7 @@ class Creature {
       this.sp.pop.x = 0.01;
       this.sp.sq.v = 5;
       this.sp.yaw.x = -1.4;
-      this.later(() => this.feel('happy', 700), 260);
+      this.later(() => this.mood === 'calm' && this.feel('happy', 700), 260);
     }
     this.wasBorn = true;
   }
@@ -269,6 +270,7 @@ class Creature {
 
   setVisible(v) {
     this.visible = v;
+    if (v && !this.mesh) this.hatch();
     if (v) this.lastSeen = max(this.lastSeen, performance.now() / 1000 - 6);
   }
 
@@ -485,7 +487,7 @@ class Creature {
 
     // Skin: lean into a stroke, dent where touched
     this.touchBody(now, dt, calm);
-    if (this.stroke > 0.6 && this.mood !== 'grumpy' && this.mood !== 'dizzy') {
+    if (this.stroke > 0.5 && this.mood !== 'grumpy' && this.mood !== 'dizzy') {
       this.feel('bliss', 1100);
       if (this.stroke > 2.4) {
         this.stroke = 1;
@@ -497,7 +499,6 @@ class Creature {
     this.stroke = max(0, this.stroke - dt * 0.7);
 
     if (!calm) {
-      sp.bx.v += scrollV * -0;
       sp.sq.v += scrollV * dt * 60 * 0.35;
       sp.bz.v += scrollV * dt * 60 * 0.3;
     }
@@ -540,8 +541,7 @@ class Creature {
     const hover = def.float && !calm ? sin(now * 1.7 + this.phase) * 0.05 : 0;
     const Y = sp.y.x + p.y + hover;
     this.compose(p, Y);
-    const br = hypot(...this.mesh.verts.length ? [1] : [1]);
-    S.dent = sp.dent.x * br;
+    S.dent = sp.dent.x;
     S.dentAt = this.dentAt;
     S.dentDir = this.dentDir;
     S.alpha = p.alpha * min(1, pop * 3);
@@ -586,7 +586,7 @@ class Creature {
     // Loose parts lag behind the body
     const t = performance.now() / 1000 + this.phase;
     const dt = 1 / 60;
-    const vx = sp.bx.v * 0.5 + sp.px.v * 0.6 + roll * 0;
+    const vx = sp.bx.v * 0.5 + sp.px.v * 0.6;
     const drive = clamp(vx * 0.35 + (sp.yaw.v || 0) * 0.12, -2, 2);
     const lift = clamp(-sp.sq.v * 0.16 + (Y - (this.lastY ?? Y)) * -7, -1.4, 1.4);
     this.lastY = Y;
@@ -696,11 +696,11 @@ class Creature {
       const a = 1 - exp(-dt * (sp.dent.t > 0 ? 18 : 60));
       this.dentAt = this.dentAt.map((v, i) => v + (h.at[i] - v) * a);
       this.dentDir = this.dentDir.map((v, i) => v + (h.dir[i] - v) * a);
-      sp.dent.t = this.pressed ? 0.24 : 0.05;
+      sp.dent.t = this.pressed ? 0.3 : 0.05;
       if (!this.pressed) {
         const speed = hypot(ptr.vx, ptr.vy);
-        if (performance.now() - ptr.t < 60 && speed > 60 && speed < 2600) {
-          this.stroke += dt * 1.9;
+        if (performance.now() - ptr.t < 140 && speed > 40 && speed < 2600) {
+          this.stroke += dt * 2.4;
           sp.bx.v += clamp(ptr.vx * 0.0006, -0.9, 0.9) * dt * 30;
         }
       }
@@ -837,16 +837,15 @@ class Creature {
   }
 
   update(next) {
-    this.o = { ...this.o, ...next };
-    this.cast();
+    const before = this.o;
+    this.o = { ...before, ...next };
+    if (['pal', 'size', 'look', 'label', 'interactive', 'motion'].some((k) => before[k] !== this.o[k]) || !before.draggable !== !this.o.draggable) this.cast();
   }
 
   destroy() {
     for (const t of this.timers) clearTimeout(t);
     io?.unobserve(this.root);
     all.delete(this);
-    const q = queue.indexOf(this);
-    if (q >= 0) queue.splice(q, 1);
     if (held === this) held = null;
     this.root.remove();
   }

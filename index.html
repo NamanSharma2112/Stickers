@@ -4,139 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peelpop stickers</title>
-<meta name="claude:search" content="Website for Peelpop, an open-source JavaScript library of interactive SVG stickers. Visitors drag, toss and click cartoon blobs, holographic badges, pixel critters and hand-drawn doodles that blink, follow the cursor and react, then generate their own sticker from a name and copy the code. Bright cobalt hero with a draggable sticker board, coloured feature cards and a playground, similar to a component library landing page.">
-<meta name="description" content="Interactive SVG stickers for the web: they blink, watch your cursor, squish, peel off and get tossed around. Zero dependencies. Web component, React and vanilla JS.">
+<meta name="claude:search" content="Website for Peelpop, an open-source JavaScript library of interactive 3D mascots and stickers. A coral gumdrop creature named Pop breathes, blinks, watches the cursor and can be stroked, poked, pulled or ignored until it sleeps. Clean white page with a line-up of small 3D animals, a sheet of draggable stickers and copyable code.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 5Q18 1 23 3Q20 5 21 9Q29 14 28 22Q27 30 16 30T4 22Q3 13 12 8Q15 7 16 5Z' fill='%23ff6a3d'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&family=Fredoka:wght@500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site/site.css">
 </head>
 <body data-page="home">
 
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="./"><span class="logo-mark" data-logo></span>peelpop</a>
+    <a class="logo" href="./" aria-label="Peelpop home"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="hop"><path d="M16 5Q18 1 23 3Q20 5 21 9Q29 14 28 22Q27 30 16 30T4 22Q3 13 12 8Q15 7 16 5Z" fill="#ff6a3d"/><g class="lid"><ellipse cx="12" cy="18" rx="2" ry="2.700" fill="#1d1922"/><ellipse cx="20" cy="18" rx="2" ry="2.700" fill="#1d1922"/></g><path d="M13.600 22.600Q16 25 18.400 22.600" fill="none" stroke="#1d1922" stroke-width="1.500" stroke-linecap="round"/></g></svg>peelpop</a>
     <nav class="nav" aria-label="Main">
       <a href="library.html">Library</a>
       <a href="docs.html">Docs</a>
-      <a href="https://github.com/NamanSharma2112/Stickers" aria-label="GitHub"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg><span>GitHub</span></a>
-      <button class="icon-btn" id="sound-toggle" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Sound</span></button>
+      <a class="gh" href="https://github.com/NamanSharma2112/Stickers">GitHub</a>
+      <button id="sound-toggle" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13"/></svg></button>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="hero band" aria-labelledby="hero-title">
-    <div class="hero-dots"></div>
-    <div class="wrap">
-      <div class="hero-copy">
-        <h1 id="hero-title">Stickers that feel alive</h1>
-        <p class="lead">Peelpop turns any string into an SVG sticker that blinks, watches your cursor, squishes when pressed and peels right off the page. Zero dependencies, about 20&nbsp;KB gzipped.</p>
-        <div class="install"><code><span class="dollar">$</span> npm i peelpop</code><button class="copy" type="button" data-copy="npm i peelpop">Copy</button></div>
-        <div class="hero-actions">
-          <a class="btn" href="#playground">Make your own</a>
-          <a class="btn alt" href="library.html">Browse the library</a>
-        </div>
+  <div class="wrap">
+    <section class="hero" aria-labelledby="t">
+      <div>
+        <h1 id="t">Stickers with a pulse</h1>
+        <p class="lead">Little 3D creatures for your website. They breathe, watch your cursor, hold a grudge if you poke too much, and nod off when you leave.</p>
+        <div class="row"><a class="btn" href="library.html">Meet everyone</a><a class="btn quiet" href="docs.html">Read the docs</a></div>
       </div>
-      <div class="board" id="board" aria-label="Sticker board: drag and click the stickers"></div>
-    </div>
-    <div class="hint" id="hint" aria-hidden="true"><svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 40C18 40 36 32 46 14"/><path d="M36 14 47 12 49 23"/></svg>drag me, toss me</div>
-  </section>
-
-  <section class="band" aria-labelledby="feat-title">
-    <div class="wrap">
-      <h2 id="feat-title">Every sticker is a tiny character</h2>
-      <p class="lead">Spring physics instead of keyframes, so each press, throw and landing behaves a little differently. Try them.</p>
-      <div class="features">
-        <article class="feature f1"><div class="stage" data-demo="blob/41" data-size="150"></div><span class="tag">Gaze</span><h3>Eyes that follow</h3><p>Pupils track the cursor, go cross-eyed when you hover the face and glance around once you stop moving.</p></article>
-        <article class="feature f2"><div class="stage" data-demo="blob/7" data-size="150"></div><span class="tag">Press</span><h3>Squish and giggle</h3><p>Pressing squashes it, letting go springs it back, and a click makes it hop with a burst of hearts.</p></article>
-        <article class="feature f3"><div class="stage" data-demo="pixel/12" data-size="130" data-drag></div><span class="tag">Drag</span><h3>Peel off and toss</h3><p>Grab one to lift it off the page. Throw it and it glides, leans into the motion and lands a little askew.</p></article>
-        <article class="feature f4"><div class="stage" data-demo="badge/9" data-size="150"></div><span class="tag">Tilt</span><h3>Foil that catches light</h3><p>Holographic foil and glare slide across the surface as the badge tilts toward you. Click to spin it.</p></article>
-        <article class="feature f5"><div class="stage" data-demo="doodle/5" data-size="150"></div><span class="tag">Boil</span><h3>A line that boils</h3><p>Marker outlines jitter like hand-drawn animation, then redraw themselves stroke by stroke when tapped.</p></article>
-        <article class="feature f6"><div class="stage" data-demo="pixel/3" data-size="140"></div><span class="tag">Pop</span><h3>Pixels that burst</h3><p>8-bit critters bob on two frames, keep their eyes on the grid and scatter into pixels on click.</p></article>
+      <div class="stage">
+        <span id="star"></span>
+        <p class="mood" id="mood" aria-live="polite">Pop is waking up</p>
+        <p class="try">Stroke it, poke it, pull it by the head.</p>
       </div>
-      <p class="muted small" style="margin-top:18px">Idle motion pauses off-screen and switches off entirely under reduced-motion settings. Every sticker is focusable: Enter reacts, arrow keys move draggable ones.</p>
-    </div>
-  </section>
+    </section>
+    <div class="line" id="line"></div>
 
-  <section class="play band" id="playground" aria-labelledby="play-title">
-    <div class="wrap">
-      <h2 id="play-title">Make one from a name</h2>
-      <p class="lead">The same string always gives the same sticker, so a username or email works as a seed. Change anything and the code updates.</p>
-      <div class="play-grid">
+    <section class="block" aria-labelledby="f">
+      <div class="intro"><h2 id="f">They notice you</h2><p>Nobody plays a canned loop. Each one has a small nervous system that decides how it feels about what you just did.</p></div>
+      <div class="feel" id="feel">
+        <div><span data-pal="miso"></span><h3>Stroke Miso</h3><p>Move slowly over the fur. Eyes close, cheeks warm up, purring starts.</p></div>
+        <div><span data-pal="fern"></span><h3>Annoy Fern</h3><p>Once is funny. Six quick pokes and you get the back of a dinosaur.</p></div>
+        <div><span data-pal="inky"></span><h3>Pull Inky</h3><p>Grab hold and drag. The body stretches like taffy, then snaps home.</p></div>
+        <div><span data-pal="bao" data-asleep></span><h3>Don’t wake Bao</h3><p>Ignored creatures yawn, and yawns spread. Come too close and they jump.</p></div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="s">
+      <div class="intro"><h2 id="s">Flat ones, puffy ones, all peelable</h2><p>Drag them about, toss them, tap them for their trick. The toaster is worth it.</p></div>
+      <div class="sheet" id="sheet"></div>
+      <div class="sheet-bar"><span>Everyone here can be dragged.</span><button class="chip" id="tidy" type="button">Tidy up</button></div>
+    </section>
+
+    <section class="block" aria-labelledby="u">
+      <div class="intro"><h2 id="u">One tag to adopt one</h2><p>Plain ES modules and no dependencies, 3D included. The bodies are sculpted in code, so there are no model files to host.</p></div>
+      <div class="use">
+        <div class="who"><span id="who"></span></div>
         <div>
-          <div class="sheet" id="pg-sheet"><span class="sheet-tip">click, drag, hover</span><div id="pg-stage"></div><span class="sheet-key" id="pg-key">blob/0</span></div>
-        </div>
-        <div class="controls">
-          <div class="field">
-            <label for="pg-name">Name</label>
-            <div class="row" style="flex-wrap:nowrap"><input type="text" id="pg-name" value="Maria Mitchell" autocomplete="off" spellcheck="false"><button class="btn sm alt" id="pg-shuffle" type="button" aria-label="Random name">Shuffle</button></div>
-          </div>
-          <div class="field"><span class="legend" id="pg-pack-l">Pack</span><div class="seg" id="pg-pack" role="group" aria-labelledby="pg-pack-l"></div></div>
-          <div class="field" id="pg-text-field" hidden><label for="pg-text">Badge text</label><input type="text" id="pg-text" maxlength="8" placeholder="Picked from the name" autocomplete="off"></div>
-          <div class="field"><span class="legend" id="pg-pal-l">Palette</span><div class="swatches" id="pg-palette" role="group" aria-labelledby="pg-pal-l"></div></div>
-          <div class="field"><label for="pg-size">Size <span class="muted" id="pg-size-v">200px</span></label><input type="range" id="pg-size" min="64" max="260" step="4" value="200"></div>
-          <div class="row" style="gap:20px">
-            <label class="toggle"><input type="checkbox" id="pg-drag" checked> Draggable</label>
-            <label class="toggle"><input type="checkbox" id="pg-motion" checked> Idle motion</label>
-          </div>
-          <div class="code">
-            <div class="code-head"><div class="tabs" role="tablist" id="pg-tabs"><button role="tab" aria-selected="true" data-tab="html">HTML</button><button role="tab" aria-selected="false" data-tab="react">React</button><button role="tab" aria-selected="false" data-tab="js">Vanilla JS</button></div><button class="copy" type="button" id="pg-copy">Copy</button></div>
-            <pre><code id="pg-code"></code></pre>
-          </div>
-          <div class="row"><button class="btn sm alt" type="button" id="pg-svg">Download SVG</button><button class="btn sm alt" type="button" id="pg-png">Download PNG</button></div>
+          <div class="code"><div class="code-head"><div class="tabs" role="tablist" id="tabs"><button class="tab" role="tab" type="button" aria-selected="true" data-tab="html">HTML</button><button class="tab" role="tab" type="button" aria-selected="false" data-tab="js">JavaScript</button><button class="tab" role="tab" type="button" aria-selected="false" data-tab="react">React</button></div><button class="copy" type="button">Copy</button></div><pre><code id="snippet"></code></pre></div>
+          <div class="pick" id="pick" role="group" aria-label="Choose a creature"></div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section class="band" aria-labelledby="packs-title">
-    <div class="wrap">
-      <h2 id="packs-title">Four packs, endless stickers</h2>
-      <p class="lead">Each pack is generated, not drawn by hand one at a time, so there is a sticker for every name. Pin a favourite with its key, like <code>blob/41</code>.</p>
-      <div class="packs" id="packs"></div>
-    </div>
-  </section>
-
-  <section class="band" style="background:var(--panel)" aria-labelledby="use-title">
-    <div class="wrap">
-      <h2 id="use-title">Drop it into any stack</h2>
-      <p class="lead">One package, four ways in. Nothing to configure, and no stylesheet to remember unless your CSP needs one.</p>
-      <div class="snips">
-        <div class="code"><div class="code-head"><span class="file">index.html</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">&lt;script</span> <span class="a">type</span>=<span class="s">"module"</span><span class="t">&gt;</span>
-  <span class="k">import</span> <span class="s">"https://esm.sh/peelpop/auto"</span>;
-<span class="t">&lt;/script&gt;</span>
-
-<span class="t">&lt;peel-sticker</span> <span class="a">name</span>=<span class="s">"Ada"</span> <span class="a">draggable</span><span class="t">&gt;&lt;/peel-sticker&gt;</span></code></pre></div>
-        <div class="code"><div class="code-head"><span class="file">Avatar.jsx</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> { Sticker } <span class="k">from</span> <span class="s">"peelpop/react"</span>;
-
-<span class="k">export function</span> Avatar({ user }) {
-  <span class="k">return</span> <span class="t">&lt;Sticker</span> <span class="a">name</span>={user.email} <span class="a">size</span>={64} <span class="t">/&gt;</span>;
-}</code></pre></div>
-        <div class="code"><div class="code-head"><span class="file">main.js</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> { createSticker } <span class="k">from</span> <span class="s">"peelpop"</span>;
-
-<span class="k">const</span> s = createSticker(<span class="s">"#slot"</span>, {
-  name: <span class="s">"Grace"</span>, pack: <span class="s">"badge"</span>, text: <span class="s">"SHIP"</span>,
-  draggable: { bounds: <span class="s">"parent"</span> },
-  onReact: () =&gt; confetti(),
-});</code></pre></div>
-        <div class="code"><div class="code-head"><span class="file">server.js</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> { renderStickerSvg } <span class="k">from</span> <span class="s">"peelpop/core"</span>;
-
-<span class="c">// Plain SVG string: emails, OG images, RSC</span>
-<span class="k">const</span> svg = renderStickerSvg({ name: <span class="s">"Linus"</span>, size: 128 });</code></pre></div>
-      </div>
-      <div class="hero-actions"><a class="btn" href="docs.html">Read the docs</a></div>
-    </div>
-  </section>
+    </section>
+  </div>
 </main>
 
-<footer class="foot band">
+<footer class="foot">
   <div class="wrap">
-    <div>
-      <div class="foot-wall" id="foot-wall"></div>
-      <p style="margin:0">Peelpop is MIT licensed. Every sticker is generated in your browser from a seed.</p>
-    </div>
-    <div class="foot-links"><a href="library.html">Library</a><a href="docs.html">Docs</a><a href="https://github.com/NamanSharma2112/Stickers">GitHub</a></div>
+    <div class="bed" id="bed"></div>
+    <div class="foot-row"><p>Shh. MIT licensed.</p><nav aria-label="Footer"><a class="link" href="library.html">Library</a><a class="link" href="docs.html">Docs</a><a class="link" href="https://github.com/NamanSharma2112/Stickers">GitHub</a></nav></div>
   </div>
 </footer>
 

@@ -4,7 +4,9 @@
  * through it. No model files, no dependencies.
  */
 
-const { abs, min, max, sqrt, hypot, exp, sin, cos, PI } = Math;
+const { abs, min, max, sqrt, exp, sin, cos, PI } = Math;
+/** Math.hypot guards against overflow we never hit, and costs several times more. */
+const hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c);
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 
 /* ---------- shapes: each returns { d(x,y,z), box:[minx,miny,minz,maxx,maxy,maxz] } ---------- */
@@ -224,11 +226,8 @@ function gradient(f, x, y, z, e = 0.004) {
 
 export const STRIDE = 17; // pos3 normal3 color3 ao1 gloss1 bone1 weight1 eye4
 
-/**
- * Build a character.
- * def: { shapes, bones, eyes, warp, paint, cell }
- */
-export function sculpt(def) {
+/** The cheap half: part names and the distance field, used on the main thread for touch. */
+export function assemble(def) {
   const all = expand(def.shapes);
   const soft = all.filter((s) => !s.solo);
   const solo = all.filter((s) => s.solo);
@@ -241,10 +240,18 @@ export function sculpt(def) {
     for (const f of fields) d = min(d, f(x, y, z));
     return d;
   };
+  return { groups, bones, fields, full };
+}
+
+/**
+ * The expensive half: build the mesh.
+ * def: { shapes, bones, eyes, warp, paint, cell }
+ */
+export function sculpt(def) {
+  const { groups, bones, fields, full } = assemble(def);
   const verts = [];
   const index = [];
   const cell = def.cell || 0.042;
-  let minY = 9;
 
   groups.forEach((g, gi) => {
     const f = fields[gi];
@@ -269,7 +276,6 @@ export function sculpt(def) {
         x -= n[0] * d; y -= n[1] * d; z -= n[2] * d;
       }
       n = gradient(f, x, y, z);
-      minY = min(minY, y);
       // Colours bleed softly where shapes meet, like airbrushed vinyl
       let col = [0, 0, 0];
       let wt = 0;
@@ -310,7 +316,6 @@ export function sculpt(def) {
   });
 
   // Eyes sit on the surface and carry their own coordinates so the shader can draw pupils and lids
-  const eyes = [];
   if (def.eyes) {
     const e = def.eyes;
     for (const side of e.one ? [0] : [-1, 1]) {
@@ -333,7 +338,6 @@ export function sculpt(def) {
       const [rx, ry, rz] = e.r;
       const c = [ex, e.y, z];
       const bone = e.bone ? bones.indexOf(`${e.bone}${side > 0 ? 'R' : 'L'}`) : 0;
-      eyes.push(c);
       const base = verts.length / STRIDE;
       const U = 26, V = 12;
       for (let v = 0; v <= V; v++)
@@ -355,5 +359,5 @@ export function sculpt(def) {
         }
     }
   }
-  return { verts: new Float32Array(verts), index: new Uint32Array(index), bones, field: full, eyes, minY };
+  return { verts: new Float32Array(verts), index: new Uint32Array(index) };
 }

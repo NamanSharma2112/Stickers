@@ -1,4 +1,4 @@
-export type PackId = 'blob' | 'badge' | 'pixel' | 'doodle';
+export type PackId = 'odds' | 'blob' | 'badge' | 'pixel' | 'doodle';
 export type PaletteName = 'candy' | 'sorbet' | 'retro' | 'neon' | 'forest' | 'ocean' | 'mono';
 
 export interface RenderOptions {

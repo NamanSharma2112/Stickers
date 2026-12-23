@@ -1,6 +1,9 @@
 # Peelpop
 
-Interactive SVG stickers for the web. Each sticker is generated from a string, then blinks, follows the cursor, squishes when pressed, peels off the page when dragged and lands a little askew. Zero dependencies.
+Interactive 3D mascots and stickers for the web. They breathe, blink, watch the cursor, enjoy being stroked, sulk when poked too much and fall asleep when ignored. Zero dependencies, 3D included.
+
+- **24 living 3D characters** (`peelpop/3d`): 12 mascots and 12 puffy die-cut stickers, sculpted in code, with moods, soft skin that dents under a press, and contagious yawns
+- **Odds & ends:** 16 hand-drawn household objects, each with its own trick (`odds/toaster`, `odds/kettle`…)
 
 - **Four generated packs:** blobs, holographic badges, pixel critters and hand-drawn doodles
 - **Micro-interactions:** eye-tracking (eyes go cross-eyed when you hover the face), hover tilt with glare and foil, press squash, click reactions with particles, drag and throw with inertia, slap-on entrance, idle breathing, blinking and boiling outlines
@@ -21,6 +24,22 @@ npm install peelpop
 </script>
 
 <peel-sticker name="Ada" size="120" draggable></peel-sticker>
+```
+
+```html
+<script type="module">
+  import "peelpop/3d/auto";
+</script>
+
+<peel-pal pal="miso" size="220"></peel-pal>
+```
+
+```js
+import { createPal } from "peelpop/3d"; // or { Pal } from "peelpop/3d/react"
+
+const pop = createPal("#slot", { pal: "pop", size: 240 });
+pop.do("spin");
+pop.feel("grumpy", 3000);
 ```
 
 ```jsx
@@ -47,7 +66,7 @@ const svg = renderStickerSvg({ sticker: "blob/41", size: 128 });
 | Option | Default | Notes |
 | --- | --- | --- |
 | `name` | `"peelpop"` | Seed; the same string gives the same sticker |
-| `pack` | `"auto"` | `blob`, `badge`, `pixel`, `doodle` or `auto` |
+| `pack` | `"auto"` | `odds`, `blob`, `badge`, `pixel`, `doodle` or `auto` |
 | `sticker` | | Pin one by key, e.g. `"blob/41"` |
 | `size` | `96` | Pixels |
 | `palette` | `"candy"` | `candy`, `sorbet`, `retro`, `neon`, `forest`, `ocean`, `mono` or an array of hex colours |
@@ -63,6 +82,10 @@ const svg = renderStickerSvg({ sticker: "blob/41", size: 128 });
 | `onReact` / `onDrop` | | Callbacks |
 
 Events `peelpop:react`, `peelpop:dragstart` and `peelpop:drop` bubble from every sticker. `configure({...})` changes defaults for all stickers on the page. Full docs are in `docs.html`.
+
+## How the 3D works
+
+Characters are described as soft shapes (signed distance fields) in `src/3d/cast.js`, meshed once in a worker, and deformed in a vertex shader. One hidden WebGL2 canvas draws them all and copies each into its own 2D canvas, so any number can share a page without hitting the browser's WebGL context limit. To add a character, add an entry to `cast.js`.
 
 ## Website
 

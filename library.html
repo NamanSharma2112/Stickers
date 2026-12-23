@@ -4,50 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peelpop library</title>
-<meta name="claude:search" content="The Peelpop sticker library: a browsable grid of generated interactive SVG stickers in four packs, blobs, holographic badges, pixel critters and hand-drawn doodles. Filter by pack, recolour with palettes, seed with a name, copy a sticker's key or download it as SVG or a whole sheet. Like an icon or emoji gallery.">
+<meta name="claude:search" content="Library page for Peelpop. Browse 12 living 3D mascots, 12 puffy 3D stickers, 16 hand-drawn household objects and four generated packs. Click any one to meet it, change its mood, copy its code or save a picture. A clean character gallery.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 5Q18 1 23 3Q20 5 21 9Q29 14 28 22Q27 30 16 30T4 22Q3 13 12 8Q15 7 16 5Z' fill='%23ff6a3d'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&family=Fredoka:wght@500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site/site.css">
 </head>
 <body data-page="library">
 
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="./"><span class="logo-mark" data-logo></span>peelpop</a>
+    <a class="logo" href="./" aria-label="Peelpop home"><svg viewBox="0 0 32 32" aria-hidden="true"><g class="hop"><path d="M16 5Q18 1 23 3Q20 5 21 9Q29 14 28 22Q27 30 16 30T4 22Q3 13 12 8Q15 7 16 5Z" fill="#ff6a3d"/><g class="lid"><ellipse cx="12" cy="18" rx="2" ry="2.700" fill="#1d1922"/><ellipse cx="20" cy="18" rx="2" ry="2.700" fill="#1d1922"/></g><path d="M13.600 22.600Q16 25 18.400 22.600" fill="none" stroke="#1d1922" stroke-width="1.500" stroke-linecap="round"/></g></svg>peelpop</a>
     <nav class="nav" aria-label="Main">
       <a href="library.html" aria-current="page">Library</a>
       <a href="docs.html">Docs</a>
-      <a href="https://github.com/NamanSharma2112/Stickers" aria-label="GitHub"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg><span>GitHub</span></a>
-      <button class="icon-btn" id="sound-toggle" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Sound</span></button>
+      <a class="gh" href="https://github.com/NamanSharma2112/Stickers">GitHub</a>
+      <button id="sound-toggle" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13"/></svg></button>
     </nav>
   </div>
 </header>
 
-<main>
-  <section class="page-head band" aria-labelledby="lib-title">
-    <div class="wrap">
-      <div><h1 id="lib-title">Sticker library</h1><p class="lead" style="margin:0">Four generated packs. Click any sticker to see it react, copy its key to pin it, or download it as SVG. Type a name to see the stickers it would get.</p></div>
-      <div class="row" id="lib-head" style="gap:14px"></div>
+<main class="wrap page">
+  <h1>Library</h1>
+  <p class="lead">Forty characters made by hand, plus four packs that can turn any name into a sticker. Tap one to get to know it.</p>
+  <nav class="jump" aria-label="Packs"><a href="#mascots">Mascots</a><a href="#puffy">Puffy</a><a href="#odds">Odds &amp; ends</a><a href="#names">From a name</a></nav>
+  <div class="lib">
+    <div>
+      <section class="pack" id="mascots"><div class="pack-head"><h2>Mascots</h2><p>12 living 3D creatures</p></div><div class="grid" data-grid="mascots"></div></section>
+      <section class="pack" id="puffy"><div class="pack-head"><h2>Puffy</h2><p>12 3D stickers with a die-cut edge</p></div><div class="grid" data-grid="puffies"></div></section>
+      <section class="pack" id="odds"><div class="pack-head"><h2>Odds &amp; ends</h2><p>16 household things, one trick each</p></div><div class="grid" data-grid="odds"></div></section>
+      <section class="pack" id="names"><div class="pack-head"><h2>From a name</h2><p>The same name always gives the same sticker</p></div>
+        <div class="maker"><input id="who-name" type="text" value="Ada Lovelace" maxlength="40" aria-label="Name" autocomplete="off"><select id="who-pal" aria-label="Palette"></select><button class="btn quiet" id="shuffle" type="button">Shuffle</button></div>
+        <div class="grid" id="made"></div>
+      </section>
     </div>
-  </section>
-  <div class="toolbar">
-    <div class="wrap">
-      <input type="text" id="lib-name" placeholder="Try a name" aria-label="Seed stickers with a name" autocomplete="off" spellcheck="false">
-      <div class="seg" id="lib-filter" role="group" aria-label="Pack"></div>
-      <div class="swatches" id="lib-palette" role="group" aria-label="Palette"></div>
-    </div>
+    <aside class="inspect" aria-label="Selected character">
+      <span id="big"></span>
+      <h2 id="i-name"></h2><p class="kind" id="i-kind"></p><p class="bio" id="i-bio"></p>
+      <div class="chips" id="i-moods"></div>
+      <div class="code"><div class="code-head"><span>HTML</span><button class="copy" type="button">Copy</button></div><pre><code id="i-code"></code></pre></div>
+      <div class="row"><button class="btn quiet" id="i-save" type="button">Save image</button></div>
+    </aside>
   </div>
-  <div class="band"><div class="wrap" id="lib"></div></div>
 </main>
 
-<footer class="foot band">
+<footer class="foot">
   <div class="wrap">
-    <div>
-      <div class="foot-wall" id="foot-wall"></div>
-      <p style="margin:0">Peelpop is MIT licensed. Every sticker is generated in your browser from a seed.</p>
-    </div>
-    <div class="foot-links"><a href="library.html">Library</a><a href="docs.html">Docs</a><a href="https://github.com/NamanSharma2112/Stickers">GitHub</a></div>
+    <div class="bed" id="bed"></div>
+    <div class="foot-row"><p>Shh. MIT licensed.</p><nav aria-label="Footer"><a class="link" href="library.html">Library</a><a class="link" href="docs.html">Docs</a><a class="link" href="https://github.com/NamanSharma2112/Stickers">GitHub</a></nav></div>
   </div>
 </footer>
 
