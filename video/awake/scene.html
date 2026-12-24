@@ -1,0 +1,294 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Peelpop: Awake</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=Gabarito:wght@600;700&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;background:#fff;overflow:hidden}
+#film{position:relative;overflow:hidden;background:#fff;color:#1d1922;font-family:Gabarito}
+#world,.tile,.actor,.cap,#cursor,#strip,#end{position:absolute;left:0;top:0}
+.actor{transform-origin:0 0}
+.actor>.pp{position:absolute!important;left:0;top:0}
+.cap{white-space:nowrap;font-weight:700;letter-spacing:-.025em;line-height:1.06}
+.cap .w{display:inline-block;overflow:hidden;vertical-align:top;padding:.04em .06em .16em 0;margin-right:.17em}
+.cap .w>i{display:inline-block;font-style:normal}
+#strip{display:flex;align-items:center;justify-content:center;background:#fff;font-weight:700;letter-spacing:-.02em;gap:.35em}
+#strip span{color:#6b6575}
+#cursor{width:88px;height:88px;z-index:50;transform-origin:14% 8%}
+#end .mark{display:flex;align-items:center;gap:.16em;font-weight:700;letter-spacing:-.03em;line-height:1}
+#end svg{width:.98em;height:.98em;overflow:visible}
+#end p{margin:0;font-family:Figtree;font-weight:500;color:#5a4a48;line-height:1.35}
+#end .url{font-weight:600;color:#1d1922}
+</style>
+<div id="film"><div id="world"></div><div id="strip"></div><div id="end"></div>
+<svg id="cursor" viewBox="0 0 88 88"><path d="M13 7 L13 66 L28 53 L38 77 L51 71 L41 48 L61 47 Z" fill="#1d1922" stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/></svg></div>
+<script>
+/* A clock we can step. Everything the library reads (rAF, timers, performance.now, Math.random,
+   CSS and WAAPI animations) runs off it, so frame i is the same frame on every render. */
+let vt = 100000, seed = 11, rafs = [], timers = [], ids = 1;
+const real = { raf: requestAnimationFrame.bind(window), to: setTimeout.bind(window) };
+performance.now = () => vt;
+Math.random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+window.requestAnimationFrame = (f) => (rafs.push([ids, f]), ids++);
+window.cancelAnimationFrame = (id) => { rafs = rafs.filter((r) => r[0] !== id); };
+window.setTimeout = (f, ms = 0, ...a) => (timers.push([ids, vt + ms, () => f(...a)]), ids++);
+window.clearTimeout = (id) => { timers = timers.filter((r) => r[0] !== id); };
+// Frames nobody will look at still run the simulation, but skip the drawing
+let quick = false;
+for (const [P, names] of [[WebGL2RenderingContext.prototype, ['drawElements', 'drawArrays', 'blitFramebuffer', 'clear']], [CanvasRenderingContext2D.prototype, ['drawImage']]])
+  for (const n of names) { const f = P[n]; P[n] = function (...a) { return quick ? undefined : f.apply(this, a); }; }
+function step(ms) {
+  vt += ms;
+  for (const t of timers.filter((q) => q[1] <= vt).sort((a, b) => a[1] - b[1])) { if (timers.includes(t)) { timers.splice(timers.indexOf(t), 1); t[2](); } }
+  const q = rafs; rafs = [];
+  for (const [, f] of q) f(vt);
+  for (const a of document.getAnimations()) {
+    if (a.__t0 === undefined) { a.__t0 = vt; a.pause(); }
+    const end = a.effect.getComputedTiming().endTime;
+    if (vt - a.__t0 >= end) a.finish(); else a.currentTime = vt - a.__t0;
+  }
+}
+</script>
+<script type="module">
+import { createPal } from '../../src/3d/index.js';
+import { createSticker } from '../../src/index.js';
+import { CAST, MASCOTS, PUFFIES } from '../../src/3d/cast.js';
+
+const T = await (await fetch('timeline.json')).json();
+const tall = new URLSearchParams(location.search).get('layout') === 'tall';
+const W = tall ? 1080 : 1920, H = tall ? 1350 : 1080;
+const COLS = tall ? 5 : 8, ROWS = tall ? 8 : 5;
+const STRIP = tall ? 150 : 140;
+const HERO = tall ? 800 : 760;
+const heroAt = tall ? [0, 195] : [330, 40];
+const capAt = tall ? [-460, -560] : [-830, -170];
+const capPx = tall ? 150 : 168;
+const CW = W / COLS, CH = (H - STRIP) / ROWS;
+const Z = Math.max(W / CW, H / CH) * 1.02;   // one tile fills the frame
+const small = Math.min(CW, CH) * 0.97;
+
+const $ = (s) => document.querySelector(s);
+Object.assign($('#film').style, { width: W + 'px', height: H + 'px' });
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const smooth = (u) => u * u * u * (u * (u * 6 - 15) + 10);
+const out4 = (u) => 1 - (1 - u) ** 4;
+const lerp = (a, b, u) => a + (b - a) * u;
+
+/* ---- the wall: 24 creatures and 16 flat stickers, four heroes in the middle ---- */
+const heroes = ['pop', 'miso', 'fern', 'inky'];
+const h0 = tall ? [1, 3] : [3, 1];
+const heroCell = { pop: h0, miso: [h0[0] + 1, h0[1]], fern: [h0[0] + 1, h0[1] + 1], inky: [h0[0], h0[1] + 1] };
+const odds = ['mug', 'toaster', 'clock', 'envelope', 'bulb', 'cassette', 'kettle', 'plug', 'sock', 'pencil', 'umbrella', 'cactus', 'plane', 'jar', 'radio', 'snail'];
+const oddTint = ['#3f7bff', '#ff6a4d', '#ffcf33', '#ff86b8', '#7cc4ee', '#8a5cf0', '#1fb59a', '#ff8a3d', '#ff6b8b', '#ffc233', '#5b8cff', '#49b86a', '#7cc8f5', '#f0567e', '#38b8a4', '#a97bf5'];
+const m = MASCOTS.map((c) => c.id || c).filter((id) => !heroes.includes(id)), p = PUFFIES.map((c) => c.id || c);
+const rest = [];
+for (let i = 0; i < 16; i++) { rest.push(odds[i]); if (i < 12) rest.push(p[i]); if (i % 2 === 0) rest.push(m[i / 2]); }
+const mix = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(lerp(255, parseInt(hex.slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('');
+const roomTint = { pop: '#ffd9c8', miso: '#ffedb8', fern: '#c4eee6', inky: '#ddd2ff' };
+const tiles = [];
+let k = 0;
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const hero = heroes.find((h) => heroCell[h][0] === c && heroCell[h][1] === r);
+  const id = hero || rest[k++];
+  const flat = odds.includes(id);
+  const bg = document.createElement('div'); bg.className = 'tile';
+  const def = CAST[id];
+  const lid = flat ? oddTint[odds.indexOf(id)] : { boo: '#a99bff', waddle: '#4a63c9', bao: '#f0b98a', nimbo: '#7fb2ff', shroom: '#f0525c', guac: '#8dbb45', duo: '#ff7d93' }[id] || def.lid;
+  bg.style.background = roomTint[id] || mix(lid, 0.3 + ((r + c) % 2) * 0.08);
+  const act = document.createElement('div'); act.className = 'actor';
+  $('#world').append(bg); 
+  const base = hero ? HERO : flat ? small * 0.86 : small;
+  act.style.width = act.style.height = base + 'px';
+  tiles.push({ id, hero, flat, bg, act, base, c, r });
+}
+for (const t of tiles) $('#world').append(t.act);
+for (const t of tiles) {
+  if (t.flat) t.ctl = createSticker(t.act, { name: `odds/${t.id}`, sticker: `odds/${t.id}`, size: t.base, enter: false });
+  else {
+    t.ctl = createPal(t.act, { pal: t.id, size: t.base, enter: false, sleep: false });
+    const q = (t.p = t.ctl.el.__pal);
+    q.hatch(); q.setVisible = () => {}; q.busy = () => true;
+    q.px = t.hero ? 1260 : 420; q.canvas.width = q.canvas.height = q.px;
+    const puff = q.puff.bind(q);
+    q.puff = (kind, n) => { const s = q.o.size; q.o.size = t.base; puff(kind, n); q.o.size = s; };
+  }
+}
+const by = Object.fromEntries(tiles.map((t) => [t.id, t]));
+
+/* ---- words ---- */
+function caption(room, text, from, to, dx = 0) {
+  const el = document.createElement('div'); el.className = 'cap'; el.style.fontSize = capPx + 'px';
+  el.innerHTML = text.split('|').map((l) => l.split(' ').map((w) => `<span class="w"><i>${w}</i></span>`).join('')).join('<br>');
+  $('#world').append(el);
+  return { room, el, from, to, words: [...el.querySelectorAll('i')] };
+}
+const lastPoke = T.pokes[5];
+const caps = [
+  caption('pop', 'Don’t|wake it.', -1, T.wake - 0.12),
+  caption('pop', 'Too late.', T.wake + 0.32, 99),
+  caption('miso', 'Stroke it.', T.pan1 + 0.22, 99),
+  caption('fern', 'Poke it.', T.pan2 + 0.2, lastPoke + 0.1),
+  caption('fern', 'Not|six times.', lastPoke + 0.34, 99),
+  caption('inky', 'Pull it.', T.pan3 + 0.2, 99),
+];
+$('#strip').innerHTML = '40 of them. <span>All awake.</span>';
+Object.assign($('#strip').style, { width: W + 'px', height: STRIP + 'px', fontSize: (tall ? 68 : 72) + 'px' });
+const LOGO = '<svg viewBox="0 0 32 32"><path d="M16 5Q18 1 23 3Q20 5 21 9Q29 14 28 22Q27 30 16 30T4 22Q3 13 12 8Q15 7 16 5Z" fill="#ff6a3d"/><ellipse cx="12" cy="18" rx="2" ry="2.7" fill="#1d1922"/><ellipse cx="20" cy="18" rx="2" ry="2.7" fill="#1d1922"/><path d="M13.6 22.6Q16 25 18.4 22.6" fill="none" stroke="#1d1922" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const end = $('#end');
+end.innerHTML = `<div class="mark">${LOGO}<span>peelpop</span></div><p class="tag">Stickers with a pulse.<br>Open source, zero dependencies.</p><p class="url">github.com/NamanSharma2112/Stickers</p>`;
+Object.assign(end.style, tall ? { left: '80px', top: '92px' } : { left: '130px', top: '330px' });
+end.querySelector('.mark').style.fontSize = (tall ? 176 : 170) + 'px';
+end.querySelectorAll('p').forEach((q) => { q.style.fontSize = (tall ? 44 : 42) + 'px'; });
+end.querySelector('.tag').style.marginTop = '30px'; end.querySelector('.url').style.marginTop = '22px';
+end.querySelector('.url').style.fontSize = (tall ? 40 : 36) + 'px';
+
+/* ---- camera: grid coordinates plus zoom ---- */
+const cell = (id) => { const [c, r] = heroCell[id]; return [(c + 0.5) * CW, (r + 0.5) * CH]; };
+const mid = [W / 2, (H - STRIP) / 2];
+function camera(t) {
+  const PAN = 0.5;
+  let [x, y] = cell('pop'), zu = 1;                       // zu: 1 = close, 0 = whole wall
+  for (const [at, to] of [[T.pan1, 'miso'], [T.pan2, 'fern'], [T.pan3, 'inky']]) {
+    const u = smooth(span(t, at - 0.2, at - 0.2 + PAN)); const q = cell(to);
+    x = lerp(x, q[0], u); y = lerp(y, q[1], u);
+  }
+  const away = smooth(span(t, T.pull - 0.1, T.pull + 0.85));
+  const back = smooth(span(t, T.home - 0.25, T.home + 0.55));
+  zu = 1 - away + back;
+  const z = Math.exp(Math.log(Z) * zu);
+  // Zoom around a fixed point: the focus slides from the room to the middle of the wall as z falls
+  const w = Z === 1 ? 0 : (1 - 1 / z) / (1 - 1 / Z);
+  const from = back > 0 ? cell('pop') : [x, y];
+  const fx = lerp(mid[0], from[0], w), fy = lerp(mid[1], from[1], w);
+  return { x: fx, y: fy, z, zu, sx: W / 2, sy: lerp(mid[1], H / 2, w) };
+}
+
+/* ---- the hand ---- */
+const place = (id, dx, dy) => [W / 2 + heroAt[0] + dx * HERO, H / 2 + heroAt[1] + dy * HERO];
+const keys = [];
+const go = (t, xy) => keys.push([t, ...xy]);
+go(-2, [W * 1.04, H * 0.98]); go(0.3, [W * 1.0, H * 0.95]); go(0.85, place('pop', 0.62, 0.3)); go(T.wake, place('pop', 0.36, 0.1));
+go(T.wake + 0.35, place('pop', 0.5, 0.26)); go(2.3, place('pop', 0.46, 0.2)); go(2.75, place('miso', 0.3, -0.12)); go(T.stroke[0], place('miso', 0.16, -0.24));
+const S = T.stroke, n = 6;
+for (let i = 1; i <= n; i++) go(lerp(S[0], S[1], i / n), place('miso', i % 2 ? -0.17 : 0.17, -0.25 + (i % 3) * 0.012));
+go(5.3, place('fern', 0.16, -0.02)); go(T.pokes[0], place('fern', 0.08, -0.06)); go(lastPoke, place('fern', 0.07, -0.055));
+go(lastPoke + 0.12, place('fern', 0.08, -0.05)); go(lastPoke + 0.5, place('fern', 0.45, 0.16)); go(7.3, place('fern', 0.44, 0.17));
+go(7.75, place('inky', 0.16, -0.2)); go(T.grab, place('inky', 0.02, -0.27)); go(8.65, place('inky', tall ? 0.36 : 0.44, -0.5)); go(8.95, place('inky', tall ? 0.33 : 0.4, -0.53)); go(T.release, place('inky', tall ? 0.39 : 0.48, -0.52));
+go(T.release + 0.4, place('inky', 0.42, -0.36)); go(10.3, [W * 0.8, H * 0.26]); go(10.75, [W * 0.52, H * 0.14]); go(T.wave - 0.12, [W * 0.24, H * 0.42]); go(T.wave + 0.08, [W * 0.24, H * 0.42]);
+go(11.8, [W * 0.42, H * 0.72]); go(12.3, [W * 0.74, H * 0.55]); go(12.95, place('pop', 0.47, 0.2)); go(13.8, place('pop', 0.5, 0.22)); go(14.6, [W * 1.1, H * 1.02]); go(30, [W * 1.1, H * 1.02]);
+function hand(t) {
+  let i = 0; while (i < keys.length - 2 && t >= keys[i + 1][0]) i++;
+  const [a, b] = [keys[i], keys[i + 1]], u = span(t, a[0], b[0]);
+  const e = u * u * (3 - 2 * u), arc = Math.hypot(b[1] - a[1], b[2] - a[2]) * 0.06 * Math.sin(Math.PI * u);
+  return [lerp(a[1], b[1], e), lerp(a[2], b[2], e) - arc];
+}
+const presses = [...T.pokes.map((t) => [t, t + 0.07]), [T.grab, T.release], [T.wave, T.wave + 0.09]];
+
+/* ---- the plan for everyone else ---- */
+const cues = [];
+const cue = (t, f) => cues.push([t, f]);
+cue(-1.9, () => by.pop.ctl.feel('asleep', Infinity));
+cue(T.wake + 1.35, () => by.pop.ctl.feel('calm', 100));
+// Being poked or grabbed is not a stroke, however the hand got there
+for (const t of T.pokes) cue(t - 0.02, () => { by.fern.p.stroke = 0; });
+for (const t of [T.grab - 0.1, T.grab - 0.02, T.grab + 0.1]) cue(t, () => { by.inky.p.stroke = 0; });
+cue(T.grab - 0.02, () => by.inky.ctl.feel('curious', 400));
+const order = tiles.map((t) => ({ t, d: Math.hypot((t.c + 0.5) * CW - W * 0.24, (t.r + 0.5) * CH - H * 0.42) }));
+for (const { t, d } of order) cue(T.wave + 0.02 + d / (tall ? 1700 : 2100), () => t.ctl.react());
+cue(T.home + 0.35, () => { by.pop.ctl.feel('happy', 1300); by.pop.ctl.do('hop'); });
+cue(T.yawn, () => { by.pop.ctl.feel('yawn', 950); by.pop.ctl.do('sigh'); });
+cue(T.yawn + 0.8, () => by.pop.ctl.feel('sleepy', 900));
+cue(T.asleep, () => by.pop.ctl.feel('asleep', Infinity));
+
+/* ---- layout for one instant ---- */
+const world = $('#world'), cur = $('#cursor');
+function layout(t) {
+  const cam = camera(t), before = camera(t - 1 / 60);
+  const vx = Math.abs(cam.x - before.x) * cam.z, vy = Math.abs(cam.y - before.y) * cam.z;
+  const pan = cam.zu > 0.995;
+  // Directional blur, about half a frame of shutter, only while the camera whips
+  world.style.filter = pan && vx + vy > 14 ? `url(#blur)` : '';
+  $('#blur feGaussianBlur').setAttribute('stdDeviation', `${(vx * 0.17).toFixed(1)} ${(vy * 0.17).toFixed(1)}`);
+  const hz = smooth(clamp((cam.zu - 0.0) / 1));
+  for (const q of tiles) {
+    const x0 = Math.round((q.c * CW - cam.x) * cam.z + cam.sx), y0 = Math.round((q.r * CH - cam.y) * cam.z + cam.sy);
+    const x1 = Math.round(((q.c + 1) * CW - cam.x) * cam.z + cam.sx), y1 = Math.round(((q.r + 1) * CH - cam.y) * cam.z + cam.sy);
+    const on = x1 > -40 && y1 > -40 && x0 < W + 40 && y0 < H + 40;
+    q.on = on;
+    q.bg.style.display = q.act.style.display = on ? '' : 'none';
+    if (q.p) q.p.visible = on;
+    if (!on) continue;
+    q.bg.style.transform = `translate(${x0}px,${y0}px)`; q.bg.style.width = x1 - x0 + 'px'; q.bg.style.height = y1 - y0 + 'px';
+    let size = small * (q.flat ? 0.86 : 1) * cam.z, ox = 0, oy = 0;
+    if (q.hero) { size = Math.exp(lerp(Math.log(small), Math.log(HERO), cam.zu)); ox = heroAt[0] * hz; oy = heroAt[1] * hz;
+      // On the end card Pop makes room for the wordmark
+      if (q.id === 'pop' && t > T.pull + 1) { size *= lerp(1, tall ? 0.86 : 0.98, hz); oy += (tall ? 95 : 30) * hz; }
+    }
+    else size = small * (q.flat ? 0.86 : 1) * Math.pow(cam.z, 0.9);
+    const cx = (x0 + x1) / 2 + ox, cy = (y0 + y1) / 2 + oy;
+    q.act.style.transform = `translate(${cx - size / 2}px,${cy - size / 2}px) scale(${size / q.base})`;
+    if (q.p) {
+      q.p.o.size = size;
+      const px = q.hero && size > 330 ? 1260 : 420;
+      if (q.p.px !== px) q.p.px = q.p.canvas.width = q.p.canvas.height = px;
+    }
+  }
+  for (const c of caps) {
+    const q = by[c.room], show = q.on && cam.zu > 0.6 && t < T.home - 0.3 && t > c.from - 0.05 && t < c.to + 0.3;
+    c.el.style.display = show ? '' : 'none';
+    if (!show) continue;
+    const X = ((q.c + 0.5) * CW - cam.x) * cam.z + cam.sx, Y = ((q.r + 0.5) * CH - cam.y) * cam.z + cam.sy;
+    c.el.style.transform = `translate(${X + capAt[0]}px,${Y + capAt[1]}px)`;
+    c.el.style.opacity = clamp((cam.zu - 0.75) / 0.2);
+    c.words.forEach((w, i) => {
+      const a = out4(span(t, c.from + i * 0.07, c.from + i * 0.07 + 0.42)), z = span(t, c.to + i * 0.02, c.to + i * 0.02 + 0.14);
+      w.style.transform = `translateY(${(1 - a) * 118 - z * z * 118}%)`;
+    });
+  }
+  const s = smooth(span(t, T.pull + 0.45, T.pull + 0.95)) - smooth(span(t, T.home - 0.25, T.home + 0.1));
+  $('#strip').style.transform = `translateY(${H - STRIP * s}px)`;
+  end.style.display = t > T.home + 0.2 ? '' : 'none';
+  [['.mark', T.mark - 0.25, 60], ['.tag', T.mark + 0.12, 34], ['.url', T.url, 26]].forEach(([k2, at, d]) => {
+    const u = out4(span(t, at, at + 0.5)); const e = end.querySelector(k2);
+    e.style.opacity = clamp(u * 1.6); e.style.transform = `translateY(${(1 - u) * d}px)`;
+  });
+}
+
+/* ---- run ---- */
+let over = null, down = false, done = 0;
+const fire = (el, type, x, y, bubbles = true) => el.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles, pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: down ? 1 : 0 }));
+function advance(i) {
+  const t = i / T.fps;
+  layout(t);
+  const [x, y] = hand(t);
+  const press = presses.some(([a, b]) => t >= a - 1e-6 && t < b);
+  cur.style.display = 'none';
+  const hit = document.elementFromPoint(clamp(x, 0, W - 1), clamp(y, 0, H - 1));
+  const root = down ? over : (x < W && y < H && hit?.closest('.pp')) || null;
+  cur.style.display = '';
+  if (root !== over) { if (over) fire(over, 'pointerleave', x, y, false); if (root) fire(root, 'pointerenter', x, y, false); over = root; }
+  fire(root || document.body, 'pointermove', x, y);
+  if (press && !down && root) { down = true; fire(root, 'pointerdown', x, y); }
+  if (!press && down) { fire(over, 'pointerup', x, y); down = false; }
+  while (done < cues.length && cues[done][0] <= t + 1e-6) cues[done++][1]();
+  step(1000 / T.fps);
+  const pu = press ? 1 : 0;
+  cur.__s = lerp(cur.__s ?? 1, pu ? 0.8 : 1, 0.45);
+  cur.style.transform = `translate(${x - 12}px,${y - 7}px) scale(${cur.__s})`;
+}
+cues.sort((a, b) => a[0] - b[0]);
+document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute"><filter id="blur" x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="0 0" edgeMode="duplicate"/></filter></svg>');
+await document.fonts.load('700 100px Gabarito'); await document.fonts.load('500 40px Figtree'); await document.fonts.load('600 40px Figtree');
+while (!tiles.every((t) => t.flat || t.p.mesh)) await new Promise((r) => real.to(r, 50));
+let at = -2 * T.fps;
+const log = [];
+for (const e of ['mood', 'react']) addEventListener(`peelpop:${e}`, (q) => log.push([+((vt - 100000) / 1000 - 2).toFixed(3), e, q.detail.sticker, q.detail.mood]));
+window.film = {
+  log,
+  W, H, fps: T.fps, frames: Math.round(T.seconds * T.fps),
+  /** Step the simulation to frame i; it only runs forward. */
+  to(i, blind) { while (at <= i) { quick = blind || at < i - 1; advance(at++); } quick = false; },
+  state: () => Object.fromEntries(heroes.map((h) => [h, by[h].ctl.mood])),
+};
+window.ready = true;
+</script>
