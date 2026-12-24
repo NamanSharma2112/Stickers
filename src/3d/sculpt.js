@@ -66,7 +66,11 @@ export function limb(...joints) {
         const a = pts[i], b = pts[i + 1];
         const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2];
         const px = x - a[0], py = y - a[1], pz = z - a[2];
-        const h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz));
+        const l2 = bx * bx + by * by + bz * bz, l = Math.sqrt(l2);
+        let h = (px * bx + py * by + pz * bz) / l2;
+        // Lean towards the thicker end, so a taper is the true envelope of its spheres and has no ridges
+        const s = max(-0.9, min(0.9, (b[3] - a[3]) / l));
+        h = clamp(h + (hypot(px - bx * h, py - by * h, pz - bz * h) * s) / (Math.sqrt(1 - s * s) * l));
         const d = hypot(px - bx * h, py - by * h, pz - bz * h) - (a[3] + (b[3] - a[3]) * h);
         if (d < best) best = d;
       }

@@ -84,7 +84,7 @@ void main(){
     // lids: x = upper 0..1, y = lower 0..1, z = slant
     float up=mix(1.15,-.42,uLids.x)+e.x*side*uLids.z-(1.-uLids.x)*e.x*e.x*.12+uLids.x*e.x*e.x*.42;
     float lo=mix(-1.2,.36,uLids.y)-e.x*e.x*.62*uLids.y;
-    float lidU=aa(up-e.y), lidL=aa(e.y-lo); float lid=max(lidU,lidL);
+    float lidU=aa(up-e.y), lidL=aa(e.y-lo); float lid=max(max(lidU,lidL),smoothstep(.78,.97,uLids.x));
     vec3 eye=shade(k,n,1.,.5); eye=mix(eye,vec3(1.),max(hi,hi2*.55));
     eye*=mix(.72,1.,smoothstep(-.02,.42,up-e.y)); eye*=mix(1.,.94,smoothstep(.6,1.,length(e))*(1.-beady));
     vec3 skin=shade(uLidCol,n,mix(ao,1.,.4),.3);
